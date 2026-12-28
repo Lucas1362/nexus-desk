@@ -219,14 +219,19 @@
         </div>
       </section>
 
-      <!-- Visualização Alternativa: Planilha Interativa -->
+      <!-- Visualização Alternativa: Planilha Interativa (Desktop: tabela / Mobile: clique para expandir) -->
       <section id="view-planilha" class="sheet-panel hidden" aria-label="Planilha de chamados de TI">
         <div class="sheet-header">
-          <h2 id="sheet-title">Planilha de Chamados</h2>
-          <span class="sheet-counter" id="sheet-counter">0 registros exibidos</span>
+          <div class="sheet-header-info">
+            <h2 id="sheet-title">Planilha de Chamados</h2>
+            <span class="sheet-counter" id="sheet-counter">0 registros exibidos</span>
+          </div>
+          <button type="button" id="btn-toggle-all-mobile" class="btn btn-secondary btn-sm mobile-only-control" aria-expanded="false">
+            Expandir todos
+          </button>
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive desktop-sheet-table">
           <table class="sheet-table">
             <thead>
               <tr>
@@ -244,6 +249,8 @@
             <tbody id="tabela-chamados-body"></tbody>
           </table>
         </div>
+
+        <div id="planilha-mobile-accordion" class="mobile-sheet-accordion" aria-label="Lista expansível de chamados no mobile"></div>
       </section>
     </main>
   </div>

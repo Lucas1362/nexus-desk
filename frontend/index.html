@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nexus Desk – Central de Suporte &amp; Tasks de TI</title>
+  <title>Nexus Desk – Quadro de Suporte &amp; Tasks de TI</title>
   <script>
     (function () {
       try {
@@ -12,247 +12,343 @@
           ? saved
           : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
+        // Padrão minimalista: menu inicia retraído no desktop para dar foco total ao Kanban
+        var sidebarState = localStorage.getItem('nexus-desk-sidebar');
+        if (sidebarState !== 'expanded') {
+          document.documentElement.setAttribute('data-sidebar', 'collapsed');
+        }
+        var savedWidth = parseInt(localStorage.getItem('nexus-desk-sidebar-width'), 10);
+        if (savedWidth >= 210 && savedWidth <= 440) {
+          document.documentElement.style.setProperty('--sidebar-width', savedWidth + 'px');
+        }
       } catch (_e) {
         document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-sidebar', 'collapsed');
       }
     })();
   </script>
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Topbar Sticky com Glassmorphism e Alternância de Tema -->
-    <header class="topbar">
-      <div class="topbar-inner">
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+  <div class="app-layout">
+    <!-- Menu Lateral Retrátil (Centro de Comando no Canto Esquerdo) -->
+    <aside id="sidebar" class="sidebar" aria-label="Menu lateral de comando">
+      <div class="sidebar-top">
         <div class="brand">
           <div class="brand-logo" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
               <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
               <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
               <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
             </svg>
           </div>
-          <div>
-            <h1>Nexus Desk</h1>
-            <p class="topbar-sub">Central de Suporte &amp; Tasks de TI</p>
+          <div class="brand-text">
+            <strong class="brand-title">Nexus Desk</strong>
+            <span class="brand-sub">Suporte &amp; Tasks de TI</span>
           </div>
         </div>
 
-        <div class="topbar-actions">
-          <span class="api-indicator" id="api-status" aria-live="polite">Conectando...</span>
+        <button type="button" id="btn-sidebar-collapse" class="btn btn-icon sidebar-collapse-btn" aria-label="Expandir menu lateral" aria-expanded="false" title="Expandir / recolher menu">
+          <svg class="icon-collapse-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
 
-          <button type="button" id="btn-theme-toggle" class="btn btn-icon" aria-label="Alternar para tema escuro" aria-pressed="false" title="Alternar tema claro/escuro">
-            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2"></path>
-              <path d="M12 20v2"></path>
-              <path d="m4.93 4.93 1.41 1.41"></path>
-              <path d="m17.66 17.66 1.41 1.41"></path>
-              <path d="M2 12h2"></path>
-              <path d="M20 12h2"></path>
-              <path d="m6.34 17.66-1.41 1.41"></path>
-              <path d="m19.07 4.93-1.41 1.41"></path>
-            </svg>
-            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-            </svg>
-          </button>
-
-          <button type="button" id="btn-exportar-csv" class="btn btn-secondary" title="Exportar chamados filtrados em CSV">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>CSV</span>
-          </button>
-
-          <button type="button" id="btn-recarregar" class="btn btn-secondary" aria-label="Atualizar chamados" title="Atualizar lista">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-              <path d="M3 3v5h5"></path>
-            </svg>
-            <span>Atualizar</span>
-          </button>
-
-          <button type="button" id="btn-novo-chamado" class="btn btn-primary">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Novo Chamado</span>
-          </button>
-        </div>
+        <button type="button" id="btn-mobile-menu-close" class="icon-close mobile-drawer-close" aria-label="Fechar menu lateral">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-    </header>
 
-    <!-- Conteúdo Principal -->
-    <main class="content">
-      <!-- Dashboard de Métricas com Stagger, Spotlight e Barra de Progresso -->
-      <section class="dashboard-section" aria-label="Indicadores de atendimento">
-        <div class="metrics-grid">
-          <article class="metric-card metric-total" style="--i: 0">
-            <div class="metric-head">
-              <span>Total</span>
-              <span class="dot dot-slate" aria-hidden="true"></span>
+      <!-- Ação Principal -->
+      <div class="sidebar-primary-action">
+        <button type="button" id="btn-novo-chamado" class="btn btn-primary sidebar-cta" title="Abrir novo chamado de TI">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span class="sidebar-label">Novo Chamado</span>
+        </button>
+      </div>
+
+      <!-- Atalho de Busca/Filtros no modo Rail (abre o menu e foca busca) -->
+      <button type="button" id="btn-rail-filtros" class="sidebar-btn rail-only-btn" title="Abrir filtros e busca">
+        <span class="icon-dot-wrap">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span id="rail-filter-dot" class="filter-indicator-dot hidden" aria-hidden="true"></span>
+        </span>
+      </button>
+
+      <!-- Visualizações -->
+      <nav class="sidebar-section" aria-label="Visualizações">
+        <span class="sidebar-section-title">Visualização</span>
+        <button type="button" class="sidebar-btn active" data-view="quadro" title="Quadro Kanban">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="5" height="16" rx="1.2"></rect>
+            <rect x="10" y="4" width="5" height="11" rx="1.2"></rect>
+            <rect x="17" y="4" width="4" height="14" rx="1.2"></rect>
+          </svg>
+          <span class="sidebar-label">Quadro Kanban</span>
+        </button>
+        <button type="button" class="sidebar-btn" data-view="planilha" title="Planilha de Chamados">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+          <span class="sidebar-label">Planilha</span>
+        </button>
+      </nav>
+
+      <!-- Painel Expandido: Resumo de Métricas + Filtros (oculto no Rail fino) -->
+      <div class="sidebar-expanded-blocks">
+        <!-- Mini Dashboard 2x2 -->
+        <section class="sidebar-block" aria-label="Resumo dos chamados">
+          <span class="sidebar-section-title">Resumo</span>
+          <div class="sidebar-metrics-grid">
+            <div class="mini-metric mini-metric-total">
+              <span class="mini-metric-label">Total</span>
+              <strong id="metric-total" class="metric-value">0</strong>
             </div>
-            <strong id="metric-total" class="metric-value">0</strong>
-            <small>Chamados registrados</small>
-          </article>
-
-          <article class="metric-card metric-aberto" style="--i: 1">
-            <div class="metric-head">
-              <span>Abertos</span>
-              <span class="dot dot-blue" aria-hidden="true"></span>
+            <div class="mini-metric mini-metric-aberto">
+              <span class="mini-metric-label">Abertos</span>
+              <strong id="metric-abertos" class="metric-value">0</strong>
             </div>
-            <strong id="metric-abertos" class="metric-value">0</strong>
-            <small>Aguardando atendimento</small>
-          </article>
-
-          <article class="metric-card metric-andamento" style="--i: 2">
-            <div class="metric-head">
-              <span>Em andamento</span>
-              <span class="dot dot-amber" aria-hidden="true"></span>
+            <div class="mini-metric mini-metric-andamento">
+              <span class="mini-metric-label">Andamento</span>
+              <strong id="metric-andamento" class="metric-value">0</strong>
             </div>
-            <strong id="metric-andamento" class="metric-value">0</strong>
-            <small>Em execução pela TI</small>
-          </article>
-
-          <article class="metric-card metric-resolvido" style="--i: 3">
-            <div class="metric-head">
-              <span>Resolvidos</span>
-              <span class="dot dot-green" aria-hidden="true"></span>
+            <div class="mini-metric mini-metric-resolvido">
+              <span class="mini-metric-label">Resolvidos</span>
+              <strong id="metric-resolvidos" class="metric-value">0</strong>
             </div>
-            <strong id="metric-resolvidos" class="metric-value">0</strong>
-            <small id="metric-taxa">0% concluídos</small>
-          </article>
-        </div>
-
-        <div class="progress-panel" aria-label="Progresso de resolução de chamados">
-          <div class="progress-header">
-            <span class="progress-title">Progresso de resolução</span>
-            <span class="progress-meta" id="progress-label">0 de 0 resolvidos (0%)</span>
           </div>
-          <div class="progress-track" role="progressbar" id="progress-bar-role" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress-fill" id="progress-fill"></div>
+        </section>
+
+        <!-- Filtros e Busca Integrados ao Menu -->
+        <section class="sidebar-block" aria-label="Filtros e busca">
+          <div class="sidebar-block-head">
+            <span class="sidebar-section-title">Filtros</span>
+            <button type="button" id="btn-limpar-filtros" class="btn-link-clear">Limpar</button>
           </div>
-        </div>
-      </section>
 
-      <!-- Barra Enxuta de Filtros + Abas de Status exclusivas do modo Planilha -->
-      <section class="toolbar-panel" aria-label="Filtros e visualização">
-        <div id="planilha-status-bar" class="status-tabs-bar hidden" role="tablist" aria-label="Filtrar por status na planilha">
-          <button type="button" class="tab-btn active" data-tab-status="">Todos</button>
-          <button type="button" class="tab-btn" data-tab-status="aberto">Abertos</button>
-          <button type="button" class="tab-btn" data-tab-status="em_andamento">Em andamento</button>
-          <button type="button" class="tab-btn" data-tab-status="resolvido">Resolvidos</button>
-        </div>
+          <div class="sidebar-filters">
+            <div class="search-wrap">
+              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+              <input type="search" id="filtro-busca" placeholder="Buscar chamado...">
+            </div>
 
-        <div class="filters-row">
-          <div class="search-wrap">
-            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
+            <select id="filtro-categoria" aria-label="Filtrar por categoria">
+              <option value="">Todas as categorias</option>
+              <option value="Acesso e Senhas">Acesso e Senhas</option>
+              <option value="E-mail e Mensageria">E-mail e Mensageria</option>
+              <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
+              <option value="Software e Sistemas">Software e Sistemas</option>
+              <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
+              <option value="Operações de TI">Operações de TI</option>
+            </select>
+
+            <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
+              <option value="">Todas as prioridades</option>
+              <option value="alta">Prioridade: Alta</option>
+              <option value="media">Prioridade: Média</option>
+              <option value="baixa">Prioridade: Baixa</option>
+            </select>
+
+            <select id="filtro-ordem" aria-label="Ordenar por data">
+              <option value="desc">Mais recentes</option>
+              <option value="asc">Mais antigos</option>
+            </select>
+          </div>
+        </section>
+      </div>
+
+      <!-- Ferramentas de Dados -->
+      <div class="sidebar-section" role="group" aria-label="Ferramentas de dados">
+        <span class="sidebar-section-title">Dados</span>
+        <button type="button" id="btn-importar-csv" class="sidebar-btn" title="Importar chamados de arquivo CSV">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="sidebar-label">Importar CSV</span>
+        </button>
+        <input type="file" id="input-importar-csv" class="hidden" accept=".csv,text/csv">
+
+        <button type="button" id="btn-exportar-csv" class="sidebar-btn" title="Exportar chamados filtrados para CSV">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="sidebar-label">Exportar CSV</span>
+        </button>
+
+        <button type="button" id="btn-recarregar" class="sidebar-btn" title="Atualizar dados da API">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span class="sidebar-label">Atualizar</span>
+        </button>
+      </div>
+
+      <!-- Rodapé: Anel Radial Discreto + Troca de Tema -->
+      <div class="sidebar-footer">
+        <div class="radial-widget" role="progressbar" id="progress-bar-role" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso de resolução de chamados" title="Taxa de resolução dos chamados">
+          <div class="radial-ring-wrap">
+            <svg class="radial-svg" width="44" height="44" viewBox="0 0 48 48" aria-hidden="true">
+              <circle class="radial-track" cx="24" cy="24" r="19"></circle>
+              <circle class="radial-progress" id="radial-progress-circle" cx="24" cy="24" r="19"></circle>
             </svg>
-            <input type="search" id="filtro-busca" placeholder="Buscar por título, solicitante, categoria ou descrição...">
+            <span class="radial-percent" id="radial-percent-text">0%</span>
           </div>
+          <div class="radial-info sidebar-label">
+            <strong class="radial-title">Resolução</strong>
+            <span class="radial-sub" id="radial-sub-text">0 de 0 concluídos</span>
+          </div>
+        </div>
 
-          <select id="filtro-categoria" aria-label="Filtrar por categoria">
-            <option value="">Todas as categorias</option>
-            <option value="Acesso e Senhas">Acesso e Senhas</option>
-            <option value="E-mail e Mensageria">E-mail e Mensageria</option>
-            <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
-            <option value="Software e Sistemas">Software e Sistemas</option>
-            <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
-            <option value="Operações de TI">Operações de TI</option>
-          </select>
+        <button type="button" id="btn-theme-toggle" class="sidebar-btn theme-btn" aria-label="Alternar para tema escuro" aria-pressed="false" title="Alternar tema claro/escuro">
+          <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span class="sidebar-label" id="theme-toggle-label">Tema Escuro</span>
+        </button>
+      </div>
 
-          <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
-            <option value="">Todas as prioridades</option>
-            <option value="alta">Prioridade: Alta</option>
-            <option value="media">Prioridade: Média</option>
-            <option value="baixa">Prioridade: Baixa</option>
-          </select>
+      <div id="sidebar-resizer" class="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Redimensionar largura do menu lateral" title="Arraste para ajustar a largura (duplo clique para restaurar)"></div>
+    </aside>
 
-          <select id="filtro-ordem" aria-label="Ordenar por data">
-            <option value="desc">Mais recentes</option>
-            <option value="asc">Mais antigos</option>
-          </select>
+    <!-- Área Principal Minimalista: Foco Absoluto no Quadro Grande de Kanban / Planilha -->
+    <div class="app-shell">
+      <header class="topbar-minimal">
+        <div class="topbar-minimal-left">
+          <button type="button" id="btn-mobile-menu" class="btn btn-icon mobile-menu-btn" aria-label="Abrir menu lateral" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
 
-          <button type="button" id="btn-limpar-filtros" class="btn btn-ghost">Limpar</button>
+          <h1 class="workspace-title">Nexus Desk</h1>
+          <span class="workspace-divider" aria-hidden="true">/</span>
+          <span class="workspace-context" id="workspace-context-label">Quadro Kanban</span>
 
+          <button type="button" id="active-filter-pill" class="active-filter-pill hidden" title="Abrir filtros no menu lateral">
+            <span id="active-filter-text">Filtros ativos</span>
+          </button>
+        </div>
+
+        <div class="topbar-minimal-right">
           <div class="view-switcher" role="group" aria-label="Alternar modo de visualização">
             <button type="button" class="view-pill active" data-view="quadro">Kanban</button>
             <button type="button" class="view-pill" data-view="planilha">Planilha</button>
           </div>
+          <span class="api-dot-pill" id="api-status" aria-live="polite" title="Status da conexão com a API">Conectando...</span>
         </div>
-      </section>
+      </header>
 
-      <!-- Quadro Kanban com 3 Colunas e Drag and Drop Nativo -->
-      <section id="view-quadro" class="board-grid" aria-label="Quadro Kanban de chamados">
-        <div class="board-column column-aberto" data-status="aberto">
-          <div class="board-col-header">
-            <span class="dot dot-blue" aria-hidden="true"></span>
-            <h2>Abertos</h2>
-            <span class="col-count" id="col-count-aberto">0</span>
+      <main class="canvas-main">
+        <!-- Quadro Grande de Kanban (Protagonista da Tela) -->
+        <section id="view-quadro" class="board-grid board-canvas" aria-label="Quadro Kanban de chamados">
+          <div class="board-column column-aberto" data-status="aberto" style="--col-i: 0">
+            <div class="board-col-header">
+              <span class="dot dot-blue" aria-hidden="true"></span>
+              <h2>Abertos</h2>
+              <span class="col-count" id="col-count-aberto">0</span>
+            </div>
+            <div class="board-col-list" id="col-list-aberto" data-status="aberto"></div>
           </div>
-          <div class="board-col-list" id="col-list-aberto" data-status="aberto"></div>
-        </div>
 
-        <div class="board-column column-em_andamento" data-status="em_andamento">
-          <div class="board-col-header">
-            <span class="dot dot-amber" aria-hidden="true"></span>
-            <h2>Em andamento</h2>
-            <span class="col-count" id="col-count-em_andamento">0</span>
+          <div class="board-column column-em_andamento" data-status="em_andamento" style="--col-i: 1">
+            <div class="board-col-header">
+              <span class="dot dot-amber" aria-hidden="true"></span>
+              <h2>Em andamento</h2>
+              <span class="col-count" id="col-count-em_andamento">0</span>
+            </div>
+            <div class="board-col-list" id="col-list-em_andamento" data-status="em_andamento"></div>
           </div>
-          <div class="board-col-list" id="col-list-em_andamento" data-status="em_andamento"></div>
-        </div>
 
-        <div class="board-column column-resolvido" data-status="resolvido">
-          <div class="board-col-header">
-            <span class="dot dot-green" aria-hidden="true"></span>
-            <h2>Resolvidos</h2>
-            <span class="col-count" id="col-count-resolvido">0</span>
+          <div class="board-column column-resolvido" data-status="resolvido" style="--col-i: 2">
+            <div class="board-col-header">
+              <span class="dot dot-green" aria-hidden="true"></span>
+              <h2>Resolvidos</h2>
+              <span class="col-count" id="col-count-resolvido">0</span>
+            </div>
+            <div class="board-col-list" id="col-list-resolvido" data-status="resolvido"></div>
           </div>
-          <div class="board-col-list" id="col-list-resolvido" data-status="resolvido"></div>
-        </div>
-      </section>
+        </section>
 
-      <!-- Visualização Alternativa: Planilha Interativa (Desktop: tabela / Mobile: clique para expandir) -->
-      <section id="view-planilha" class="sheet-panel hidden" aria-label="Planilha de chamados de TI">
-        <div class="sheet-header">
-          <div class="sheet-header-info">
-            <h2 id="sheet-title">Planilha de Chamados</h2>
-            <span class="sheet-counter" id="sheet-counter">0 registros exibidos</span>
+        <!-- Planilha em Tela Ampla (com abas de status integradas exclusivamente aqui) -->
+        <section id="view-planilha" class="sheet-panel hidden" aria-label="Planilha de chamados de TI">
+          <div class="sheet-header">
+            <div class="sheet-header-info">
+              <h2 id="sheet-title">Planilha de Chamados</h2>
+              <span class="sheet-counter" id="sheet-counter">0 registros exibidos</span>
+            </div>
+
+            <div class="sheet-header-controls">
+              <div id="planilha-status-bar" class="status-tabs-inline" role="tablist" aria-label="Filtrar por status na planilha">
+                <button type="button" class="tab-btn active" data-tab-status="">Todos</button>
+                <button type="button" class="tab-btn" data-tab-status="aberto">Abertos</button>
+                <button type="button" class="tab-btn" data-tab-status="em_andamento">Em andamento</button>
+                <button type="button" class="tab-btn" data-tab-status="resolvido">Resolvidos</button>
+              </div>
+
+              <button type="button" id="btn-toggle-all-mobile" class="btn btn-secondary btn-sm mobile-only-control" aria-expanded="false">
+                Expandir todos
+              </button>
+            </div>
           </div>
-          <button type="button" id="btn-toggle-all-mobile" class="btn btn-secondary btn-sm mobile-only-control" aria-expanded="false">
-            Expandir todos
-          </button>
-        </div>
 
-        <div class="table-responsive desktop-sheet-table">
-          <table class="sheet-table">
-            <thead>
-              <tr>
-                <th class="col-check">Concluído</th>
-                <th class="col-id">#ID</th>
-                <th class="col-titulo">Chamado / Task de TI</th>
-                <th class="col-solicitante">Solicitante</th>
-                <th class="col-categoria">Categoria</th>
-                <th class="col-prioridade">Prioridade</th>
-                <th class="col-status">Status</th>
-                <th class="col-data">Aberto em</th>
-                <th class="col-acoes">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="tabela-chamados-body"></tbody>
-          </table>
-        </div>
+          <div class="table-responsive desktop-sheet-table">
+            <table class="sheet-table">
+              <thead>
+                <tr>
+                  <th class="col-check">Concluído</th>
+                  <th class="col-id">#ID</th>
+                  <th class="col-titulo">Chamado / Task de TI</th>
+                  <th class="col-solicitante">Solicitante</th>
+                  <th class="col-categoria">Categoria</th>
+                  <th class="col-prioridade">Prioridade</th>
+                  <th class="col-status">Status</th>
+                  <th class="col-data">Aberto em</th>
+                  <th class="col-acoes">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-chamados-body"></tbody>
+            </table>
+          </div>
 
-        <div id="planilha-mobile-accordion" class="mobile-sheet-accordion" aria-label="Lista expansível de chamados no mobile"></div>
-      </section>
-    </main>
+          <div id="planilha-mobile-accordion" class="mobile-sheet-accordion" aria-label="Lista expansível de chamados no mobile"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
   <!-- Modal Glass de Novo Chamado / Detalhes e Edição -->

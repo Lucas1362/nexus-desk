@@ -1,4 +1,10 @@
 const THEME_STORAGE_KEY = 'nexus-desk-theme';
+const SIDEBAR_STORAGE_KEY = 'nexus-desk-sidebar';
+const SIDEBAR_WIDTH_KEY = 'nexus-desk-sidebar-width';
+const SIDEBAR_MIN_WIDTH = 210;
+const SIDEBAR_MAX_WIDTH = 440;
+const SIDEBAR_DEFAULT_WIDTH = 288;
+const RADIAL_CIRCUMFERENCE = 2 * Math.PI * 19;
 
 const state = {
   view: 'quadro',
@@ -39,7 +45,20 @@ const prefersReducedMotion = () =>
   window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Elementos DOM
+const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+const sidebarResizer = document.getElementById('sidebar-resizer');
+const btnSidebarCollapse = document.getElementById('btn-sidebar-collapse');
+const btnMobileMenu = document.getElementById('btn-mobile-menu');
+const btnMobileMenuClose = document.getElementById('btn-mobile-menu-close');
+const btnRailFiltros = document.getElementById('btn-rail-filtros');
+const railFilterDot = document.getElementById('rail-filter-dot');
+const activeFilterPill = document.getElementById('active-filter-pill');
+const activeFilterText = document.getElementById('active-filter-text');
+const workspaceContextLabel = document.getElementById('workspace-context-label');
 const btnThemeToggle = document.getElementById('btn-theme-toggle');
+const themeToggleLabel = document.getElementById('theme-toggle-label');
+const inputImportarCsv = document.getElementById('input-importar-csv');
 const apiStatusEl = document.getElementById('api-status');
 const tabelaBody = document.getElementById('tabela-chamados-body');
 const planilhaMobileAccordion = document.getElementById('planilha-mobile-accordion');
@@ -49,12 +68,12 @@ const sheetTitle = document.getElementById('sheet-title');
 const viewPlanilha = document.getElementById('view-planilha');
 const viewQuadro = document.getElementById('view-quadro');
 
-const progressFill = document.getElementById('progress-fill');
-const progressLabel = document.getElementById('progress-label');
+const radialProgressCircle = document.getElementById('radial-progress-circle');
+const radialPercentText = document.getElementById('radial-percent-text');
+const radialSubText = document.getElementById('radial-sub-text');
 const progressBarRole = document.getElementById('progress-bar-role');
 
 const filtroBusca = document.getElementById('filtro-busca');
-const planilhaStatusBar = document.getElementById('planilha-status-bar');
 const filtroCategoria = document.getElementById('filtro-categoria');
 const filtroPrioridade = document.getElementById('filtro-prioridade');
 const filtroOrdem = document.getElementById('filtro-ordem');
@@ -93,6 +112,9 @@ function atualizarBotaoTema(tema) {
     'aria-label',
     isDark ? 'Alternar para tema claro' : 'Alternar para tema escuro'
   );
+  if (themeToggleLabel) {
+    themeToggleLabel.textContent = isDark ? 'Tema Claro' : 'Tema Escuro';
+  }
 }
 
 function aplicarTema(novoTema, animar = true) {
@@ -138,14 +160,200 @@ function configurarTema() {
 }
 
 /* ==========================================================================
+   Menu Lateral Retrátil (Rail Desktop + Drawer Mobile)
+   ========================================================================== */
+
+function fecharDrawerMobile() {
+  sidebar.classList.remove('is-mobile-open');
+  sidebarBackdrop.classList.add('hidden');
+  if (btnMobileMenu) btnMobileMenu.setAttribute('aria-expanded', 'false');
+}
+
+function abrirDrawerMobile() {
+  sidebar.classList.add('is-mobile-open');
+  sidebarBackdrop.classList.remove('hidden');
+  if (btnMobileMenu) btnMobileMenu.setAttribute('aria-expanded', 'true');
+}
+
+function expandirSidebarEFocarBusca() {
+  if (window.innerWidth <= 980) {
+    abrirDrawerMobile();
+  } else {
+    document.documentElement.removeAttribute('data-sidebar');
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, 'expanded');
+    } catch (_e) {
+      // Ignora indisponibilidade de storage
+    }
+    if (btnSidebarCollapse) {
+      btnSidebarCollapse.setAttribute('aria-expanded', 'true');
+      btnSidebarCollapse.setAttribute('aria-label', 'Recolher menu lateral');
+    }
+  }
+  setTimeout(() => filtroBusca && filtroBusca.focus(), 120);
+}
+
+function atualizarIndicadorFiltrosAtivos() {
+  const ativos = [];
+  if (state.busca) ativos.push(`"${state.busca}"`);
+  if (state.categoria) ativos.push(state.categoria);
+  if (state.prioridade) ativos.push(LABELS_PRIORIDADE[state.prioridade] || state.prioridade);
+  if (state.ordem === 'asc') ativos.push('Mais antigos');
+
+  const temFiltro = ativos.length > 0;
+  if (railFilterDot) railFilterDot.classList.toggle('hidden', !temFiltro);
+  if (activeFilterPill && activeFilterText) {
+    activeFilterPill.classList.toggle('hidden', !temFiltro);
+    activeFilterText.textContent =
+      ativos.length === 1 ? `Filtro: ${ativos[0]}` : `${ativos.length} filtros ativos`;
+  }
+}
+
+function configurarMenuLateral() {
+  const sincronizarBotaoRetratil = () => {
+    const recolhido = document.documentElement.getAttribute('data-sidebar') === 'collapsed';
+    if (btnSidebarCollapse) {
+      btnSidebarCollapse.setAttribute('aria-expanded', String(!recolhido));
+      btnSidebarCollapse.setAttribute(
+        'aria-label',
+        recolhido ? 'Expandir menu lateral' : 'Recolher menu lateral'
+      );
+    }
+  };
+
+  sincronizarBotaoRetratil();
+
+  if (btnSidebarCollapse) {
+    btnSidebarCollapse.addEventListener('click', () => {
+      const recolhido = document.documentElement.getAttribute('data-sidebar') === 'collapsed';
+      if (recolhido) {
+        document.documentElement.removeAttribute('data-sidebar');
+      } else {
+        document.documentElement.setAttribute('data-sidebar', 'collapsed');
+      }
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, recolhido ? 'expanded' : 'collapsed');
+      } catch (_e) {
+        // Ignora indisponibilidade de storage
+      }
+      sincronizarBotaoRetratil();
+    });
+  }
+
+  if (btnRailFiltros) {
+    btnRailFiltros.addEventListener('click', expandirSidebarEFocarBusca);
+  }
+
+  if (activeFilterPill) {
+    activeFilterPill.addEventListener('click', expandirSidebarEFocarBusca);
+  }
+
+  if (btnMobileMenu) {
+    btnMobileMenu.addEventListener('click', () => {
+      if (sidebar.classList.contains('is-mobile-open')) {
+        fecharDrawerMobile();
+      } else {
+        abrirDrawerMobile();
+      }
+    });
+  }
+
+  if (btnMobileMenuClose) {
+    btnMobileMenuClose.addEventListener('click', fecharDrawerMobile);
+  }
+
+  if (sidebarBackdrop) {
+    sidebarBackdrop.addEventListener('click', fecharDrawerMobile);
+  }
+
+  // Redimensionamento livre da largura do menu lateral no desktop
+  if (sidebarResizer) {
+    let arrastando = false;
+
+    const aplicarLarguraSidebar = (px) => {
+      const clamped = Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.round(px)));
+      document.documentElement.style.setProperty('--sidebar-width', `${clamped}px`);
+      return clamped;
+    };
+
+    sidebarResizer.addEventListener('pointerdown', (event) => {
+      if (window.innerWidth <= 980) return;
+      event.preventDefault();
+      arrastando = true;
+      sidebar.classList.add('is-resizing');
+      document.body.classList.add('is-sidebar-resizing');
+      if (typeof sidebarResizer.setPointerCapture === 'function') {
+        sidebarResizer.setPointerCapture(event.pointerId);
+      }
+    });
+
+    sidebarResizer.addEventListener('pointermove', (event) => {
+      if (!arrastando) return;
+      const x = event.clientX;
+      if (x < 145) {
+        document.documentElement.setAttribute('data-sidebar', 'collapsed');
+      } else {
+        document.documentElement.removeAttribute('data-sidebar');
+        aplicarLarguraSidebar(x);
+      }
+      sincronizarBotaoRetratil();
+    });
+
+    const finalizarRedimensionamento = () => {
+      if (!arrastando) return;
+      arrastando = false;
+      sidebar.classList.remove('is-resizing');
+      document.body.classList.remove('is-sidebar-resizing');
+
+      const recolhido = document.documentElement.getAttribute('data-sidebar') === 'collapsed';
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, recolhido ? 'collapsed' : 'expanded');
+        if (!recolhido) {
+          const atual = parseInt(
+            getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width'),
+            10
+          );
+          if (atual >= SIDEBAR_MIN_WIDTH && atual <= SIDEBAR_MAX_WIDTH) {
+            localStorage.setItem(SIDEBAR_WIDTH_KEY, String(atual));
+          }
+        }
+      } catch (_e) {
+        // Ignora indisponibilidade de storage
+      }
+      sincronizarBotaoRetratil();
+    };
+
+    sidebarResizer.addEventListener('pointerup', finalizarRedimensionamento);
+    sidebarResizer.addEventListener('pointercancel', finalizarRedimensionamento);
+
+    sidebarResizer.addEventListener('dblclick', () => {
+      if (window.innerWidth <= 980) return;
+      document.documentElement.removeAttribute('data-sidebar');
+      aplicarLarguraSidebar(SIDEBAR_DEFAULT_WIDTH);
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, 'expanded');
+        localStorage.setItem(SIDEBAR_WIDTH_KEY, String(SIDEBAR_DEFAULT_WIDTH));
+      } catch (_e) {
+        // Ignora indisponibilidade de storage
+      }
+      sincronizarBotaoRetratil();
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 980) {
+      fecharDrawerMobile();
+    }
+  });
+}
+
+/* ==========================================================================
    Spotlight / Reflexo de luz seguindo o ponteiro nas superfícies de vidro
    ========================================================================== */
 
 function configurarSpotlightVidro() {
   if (prefersReducedMotion()) return;
-  const superficies = document.querySelectorAll(
-    '.metric-card, .progress-panel, .toolbar-panel, .board-column'
-  );
+  const superficies = document.querySelectorAll('.board-column');
   superficies.forEach((el) => {
     el.addEventListener('pointermove', (event) => {
       if (event.pointerType === 'touch') return;
@@ -290,10 +498,14 @@ function atualizarMetricas(resumo) {
   atualizarNumeroComAnimacao('metric-andamento', 'em_andamento', andamento);
   atualizarNumeroComAnimacao('metric-resolvidos', 'resolvidos', resolvidos);
 
-  document.getElementById('metric-taxa').textContent = `${taxa}% concluídos`;
-  progressFill.style.width = `${taxa}%`;
-  progressLabel.textContent = `${resolvidos} de ${total} resolvidos (${taxa}%)`;
-  progressBarRole.setAttribute('aria-valuenow', String(taxa));
+  const offset = RADIAL_CIRCUMFERENCE * (1 - taxa / 100);
+  if (radialProgressCircle) {
+    radialProgressCircle.style.strokeDasharray = `${RADIAL_CIRCUMFERENCE}`;
+    radialProgressCircle.style.strokeDashoffset = `${offset}`;
+  }
+  if (radialPercentText) radialPercentText.textContent = `${taxa}%`;
+  if (radialSubText) radialSubText.textContent = `${resolvidos} de ${total} concluídos`;
+  if (progressBarRole) progressBarRole.setAttribute('aria-valuenow', String(taxa));
 }
 
 function ajustarResumoOtimista(statusAnterior, statusNovo) {
@@ -312,7 +524,70 @@ function ajustarResumoOtimista(statusAnterior, statusNovo) {
 }
 
 /* ==========================================================================
-   Atualização Otimista de Status com Rollback
+   Motor FLIP para Deslize Suave de Cards entre Colunas no Kanban Desktop
+   ========================================================================== */
+
+function capturarPosicoesKanban() {
+  const posicoes = new Map();
+  if (prefersReducedMotion() || state.view !== 'quadro') return posicoes;
+  document.querySelectorAll('.board-card[data-id]').forEach((card) => {
+    posicoes.set(card.dataset.id, card.getBoundingClientRect());
+  });
+  return posicoes;
+}
+
+function animarTransicaoFLIP(posicoesAntes, idMovido = null) {
+  if (!posicoesAntes || posicoesAntes.size === 0 || prefersReducedMotion()) return;
+  if (state.view !== 'quadro') return;
+
+  const cardsNovos = document.querySelectorAll('.board-card[data-id]');
+  const animados = [];
+
+  cardsNovos.forEach((card) => {
+    const antes = posicoesAntes.get(card.dataset.id);
+    if (!antes) return;
+
+    const depois = card.getBoundingClientRect();
+    const dx = antes.left - depois.left;
+    const dy = antes.top - depois.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+
+    card.classList.add('is-flipping');
+    card.style.transition = 'none';
+    card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    animados.push(card);
+  });
+
+  if (!animados.length) return;
+
+  // Força reflow único para iniciar todas as transições juntas em 60fps
+  void document.body.offsetWidth;
+
+  requestAnimationFrame(() => {
+    animados.forEach((card) => {
+      const ehMovido = idMovido !== null && card.dataset.id === String(idMovido);
+      const duracao = ehMovido ? '290ms' : '240ms';
+      card.style.transition = `transform ${duracao} var(--ease-out)`;
+      card.style.transform = 'translate3d(0, 0, 0)';
+
+      const limpar = () => {
+        card.classList.remove('is-flipping');
+        card.style.transition = '';
+        card.style.transform = '';
+        if (ehMovido) {
+          card.classList.add('is-just-landed');
+          setTimeout(() => card.classList.remove('is-just-landed'), 440);
+        }
+      };
+
+      card.addEventListener('transitionend', limpar, { once: true });
+      setTimeout(limpar, 340);
+    });
+  });
+}
+
+/* ==========================================================================
+   Atualização Otimista de Status com Rollback + Transição FLIP
    ========================================================================== */
 
 async function alterarStatusComOtimismo(chamadoId, novoStatus) {
@@ -324,11 +599,13 @@ async function alterarStatusComOtimismo(chamadoId, novoStatus) {
 
   const statusAnterior = alvo.status;
   const resumoAnterior = { ...state.resumo };
+  const posicoesAntes = capturarPosicoesKanban();
 
   state.pendingIds.add(idNum);
   alvo.status = novoStatus;
   ajustarResumoOtimista(statusAnterior, novoStatus);
   renderizarTodasVisualizacoes();
+  animarTransicaoFLIP(posicoesAntes, idNum);
 
   try {
     const atualizado = await NexusAPI.alterarStatus(idNum, novoStatus);
@@ -339,12 +616,26 @@ async function alterarStatusComOtimismo(chamadoId, novoStatus) {
     atualizarMetricas(resumoReal);
     mostrarToast(`Chamado #${idNum} movido para "${LABELS_STATUS[novoStatus]}".`, 'success');
   } catch (err) {
+    const posicoesErro = capturarPosicoesKanban();
     alvo.status = statusAnterior;
     atualizarMetricas(resumoAnterior);
+    renderizarTodasVisualizacoes();
+    animarTransicaoFLIP(posicoesErro, idNum);
     mostrarToast(`Erro ao atualizar chamado #${idNum}: ${err.message}`, 'error');
   } finally {
     state.pendingIds.delete(idNum);
-    renderizarTodasVisualizacoes();
+    // Atualiza apenas controles desabilitados sem re-disparar animação de entrada
+    document
+      .querySelectorAll(`[data-id="${idNum}"] .done-checkbox, [data-id="${idNum}"] .status-select`)
+      .forEach((ctrl) => {
+        ctrl.disabled = false;
+      });
+    document.querySelectorAll(`[data-id="${idNum}"] .done-toggle`).forEach((lbl) => {
+      lbl.classList.remove('is-busy');
+    });
+    document.querySelectorAll(`.board-card[data-id="${idNum}"]`).forEach((card) => {
+      card.draggable = true;
+    });
   }
 }
 
@@ -830,7 +1121,7 @@ function renderizarTodasVisualizacoes() {
   renderizarPlanilha(visiveis);
 }
 
-function sincronizarBotoesAtivos() {
+function sincronizarBotoesAtivos(animarTrocaView = false) {
   document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === state.view);
   });
@@ -840,9 +1131,19 @@ function sincronizarBotoesAtivos() {
   });
 
   const isPlanilha = state.view === 'planilha';
-  planilhaStatusBar.classList.toggle('hidden', !isPlanilha);
+  if (workspaceContextLabel) {
+    workspaceContextLabel.textContent = isPlanilha ? 'Planilha de Chamados' : 'Quadro Kanban';
+  }
   viewPlanilha.classList.toggle('hidden', !isPlanilha);
   viewQuadro.classList.toggle('hidden', isPlanilha);
+  atualizarIndicadorFiltrosAtivos();
+
+  if (animarTrocaView && !prefersReducedMotion()) {
+    const ativo = isPlanilha ? viewPlanilha : viewQuadro;
+    ativo.classList.remove('is-view-entering');
+    void ativo.offsetWidth;
+    ativo.classList.add('is-view-entering');
+  }
 }
 
 /* ==========================================================================
@@ -918,12 +1219,12 @@ async function atualizarPainel(comSkeleton = false) {
     renderizarTodasVisualizacoes();
 
     apiStatusEl.textContent = 'API online';
-    apiStatusEl.className = 'api-indicator online';
+    apiStatusEl.className = 'api-dot-pill online';
   } catch (err) {
     state.initialLoadDone = true;
     renderizarTodasVisualizacoes();
     apiStatusEl.textContent = 'API offline';
-    apiStatusEl.className = 'api-indicator offline';
+    apiStatusEl.className = 'api-dot-pill offline';
     mostrarToast(`Falha ao comunicar com a API: ${err.message}`, 'error');
   }
 }
@@ -972,8 +1273,21 @@ function abrirModalExclusao(chamado) {
 }
 
 function fecharModal(id) {
-  document.getElementById(id).classList.add('hidden');
-  if (id === 'modal-excluir') state.chamadoParaExcluir = null;
+  const modal = document.getElementById(id);
+  if (!modal || modal.classList.contains('hidden')) return;
+
+  if (prefersReducedMotion()) {
+    modal.classList.add('hidden');
+    if (id === 'modal-excluir') state.chamadoParaExcluir = null;
+    return;
+  }
+
+  modal.classList.add('is-closing');
+  setTimeout(() => {
+    modal.classList.remove('is-closing');
+    modal.classList.add('hidden');
+    if (id === 'modal-excluir') state.chamadoParaExcluir = null;
+  }, 185);
 }
 
 function animarRemocaoElementos(chamadoId) {
@@ -1038,13 +1352,149 @@ function exportarCSV() {
   mostrarToast(`Planilha exportada (${lista.length} registros).`, 'success');
 }
 
+function parseLinhaCsv(linha, delimitador) {
+  const valores = [];
+  let atual = '';
+  let emAspas = false;
+  for (let i = 0; i < linha.length; i += 1) {
+    const ch = linha[i];
+    if (ch === '"') {
+      if (emAspas && linha[i + 1] === '"') {
+        atual += '"';
+        i += 1;
+      } else {
+        emAspas = !emAspas;
+      }
+    } else if (ch === delimitador && !emAspas) {
+      valores.push(atual.trim());
+      atual = '';
+    } else {
+      atual += ch;
+    }
+  }
+  valores.push(atual.trim());
+  return valores;
+}
+
+function normalizarCabecalho(texto) {
+  return String(texto || '')
+    .replace(/^\uFEFF/, '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizarPrioridadeCsv(valor) {
+  const limpo = normalizarCabecalho(valor);
+  if (limpo === 'alta' || limpo === 'baixa' || limpo === 'media') return limpo;
+  return 'media';
+}
+
+function normalizarStatusCsv(valor) {
+  const limpo = normalizarCabecalho(valor).replace(/\s+/g, '_');
+  if (limpo === 'aberto' || limpo === 'em_andamento' || limpo === 'resolvido') return limpo;
+  if (limpo === 'fechado' || limpo === 'concluido') return 'resolvido';
+  return 'aberto';
+}
+
+async function importarCSVArquivo(arquivo) {
+  if (!arquivo) return;
+  try {
+    const texto = await arquivo.text();
+    const linhas = texto
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (linhas.length < 2) {
+      mostrarToast('O CSV precisa ter cabeçalho e pelo menos 1 linha de chamado.', 'error');
+      return;
+    }
+
+    const delimitador = linhas[0].includes(';') ? ';' : ',';
+    const headers = parseLinhaCsv(linhas[0], delimitador).map(normalizarCabecalho);
+    const idxTitulo = headers.findIndex((h) => h.includes('titulo'));
+    const idxDesc = headers.findIndex((h) => h.includes('descri'));
+    const idxSolic = headers.findIndex((h) => h.includes('solicit'));
+    const idxCat = headers.findIndex((h) => h.includes('categ'));
+    const idxPrio = headers.findIndex((h) => h.includes('priorid'));
+    const idxStatus = headers.findIndex((h) => h.includes('status'));
+
+    if (idxTitulo === -1) {
+      mostrarToast('Cabeçalho "Título" não encontrado no arquivo CSV.', 'error');
+      return;
+    }
+
+    let importados = 0;
+    let ignorados = 0;
+
+    for (let i = 1; i < linhas.length; i += 1) {
+      const cols = parseLinhaCsv(linhas[i], delimitador);
+      const titulo = (cols[idxTitulo] || '').trim();
+      const descricao = (idxDesc >= 0 ? cols[idxDesc] : '')?.trim() || titulo;
+      const solicitante = (idxSolic >= 0 ? cols[idxSolic] : '')?.trim() || 'Importado via CSV';
+      const categoria = (idxCat >= 0 ? cols[idxCat] : '')?.trim() || 'Operações de TI';
+      const prioridade = normalizarPrioridadeCsv(idxPrio >= 0 ? cols[idxPrio] : 'media');
+      const status = normalizarStatusCsv(idxStatus >= 0 ? cols[idxStatus] : 'aberto');
+
+      if (!titulo) {
+        ignorados += 1;
+        continue;
+      }
+
+      try {
+        await NexusAPI.criarChamado({
+          titulo,
+          descricao,
+          solicitante,
+          categoria,
+          prioridade,
+          status,
+        });
+        importados += 1;
+      } catch (_err) {
+        ignorados += 1;
+      }
+    }
+
+    if (importados > 0) {
+      const sufixo = ignorados > 0 ? ` (${ignorados} ignorados)` : '';
+      mostrarToast(`${importados} chamado(s) importado(s) do CSV${sufixo}.`, 'success');
+      await atualizarPainel(true);
+    } else {
+      mostrarToast('Nenhum chamado válido pôde ser importado do CSV.', 'error');
+    }
+  } catch (err) {
+    mostrarToast(`Falha ao ler arquivo CSV: ${err.message}`, 'error');
+  } finally {
+    inputImportarCsv.value = '';
+  }
+}
+
 /* ==========================================================================
    Eventos e Inicialização
    ========================================================================== */
 
-document.getElementById('btn-novo-chamado').addEventListener('click', abrirModalNovo);
-document.getElementById('btn-recarregar').addEventListener('click', () => atualizarPainel(true));
-document.getElementById('btn-exportar-csv').addEventListener('click', exportarCSV);
+document.getElementById('btn-novo-chamado').addEventListener('click', () => {
+  fecharDrawerMobile();
+  abrirModalNovo();
+});
+document.getElementById('btn-recarregar').addEventListener('click', () => {
+  fecharDrawerMobile();
+  atualizarPainel(true);
+});
+document.getElementById('btn-exportar-csv').addEventListener('click', () => {
+  fecharDrawerMobile();
+  exportarCSV();
+});
+document.getElementById('btn-importar-csv').addEventListener('click', () => {
+  fecharDrawerMobile();
+  inputImportarCsv.click();
+});
+inputImportarCsv.addEventListener('change', () => {
+  importarCSVArquivo(inputImportarCsv.files?.[0]);
+});
 
 if (btnToggleAllMobile) {
   btnToggleAllMobile.addEventListener('click', () => {
@@ -1074,13 +1524,17 @@ document.getElementById('btn-limpar-filtros').addEventListener('click', () => {
 
 document.querySelectorAll('[data-view]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    state.view = btn.dataset.view;
+    fecharDrawerMobile();
+    const proximaView = btn.dataset.view;
+    if (proximaView === state.view) return;
+    state.view = proximaView;
     if (state.view === 'quadro' && state.status) {
       state.status = '';
+      sincronizarBotoesAtivos(true);
       atualizarPainel();
       return;
     }
-    sincronizarBotoesAtivos();
+    sincronizarBotoesAtivos(true);
   });
 });
 
@@ -1177,12 +1631,14 @@ document.querySelectorAll('[data-close-modal]').forEach((btn) => {
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
+    fecharDrawerMobile();
     fecharModal('modal-chamado');
     fecharModal('modal-excluir');
   }
 });
 
 configurarTema();
+configurarMenuLateral();
 configurarSpotlightVidro();
 configurarDragAndDropColunas();
 atualizarPainel();

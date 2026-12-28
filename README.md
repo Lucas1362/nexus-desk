@@ -7,27 +7,27 @@ Sistema de gestão de chamados técnicos desenvolvido em duas camadas independen
 ```text
 Projeto/
 ├── .vscode/
-│   └── settings.json          # Configurações recomendadas para o VS Code
+│   └── settings.json          
 ├── backend/
 │   ├── src/
 │   │   ├── controllers/
 │   │   │   └── chamados.controller.js
 │   │   ├── database/
-│   │   │   └── database.js    # Conexão SQLite e criação automática da tabela chamados
+│   │   │   └── database.js    
 │   │   ├── routes/
 │   │   │   └── chamados.routes.js
-│   │   └── server.js          # Ponto de entrada da API REST (Express + CORS)
+│   │   └── server.js         
 │   ├── .env.example
 │   └── package.json
 ├── frontend/
 │   ├── css/
 │   │   └── styles.css
 │   ├── js/
-│   │   ├── api.js             # Consumo dos endpoints /api/chamados
-│   │   └── app.js             # Estados visuais, validações e eventos
+│   │   ├── api.js             
+│   │   └── app.js            
 │   └── index.html
 ├── .gitignore
-├── nexus-desk.code-workspace  # Atalho para abrir o projeto no VS Code
+├── nexus-desk.code-workspace  
 └── README.md
 ```
 

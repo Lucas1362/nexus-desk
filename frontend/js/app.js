@@ -56,6 +56,9 @@ const railFilterDot = document.getElementById('rail-filter-dot');
 const activeFilterPill = document.getElementById('active-filter-pill');
 const activeFilterText = document.getElementById('active-filter-text');
 const workspaceContextLabel = document.getElementById('workspace-context-label');
+const appFavicon = document.getElementById('app-favicon');
+const appAppleIcon = document.getElementById('app-apple-icon');
+const brandLogoImg = document.getElementById('brand-logo-img');
 const btnThemeToggle = document.getElementById('btn-theme-toggle');
 const themeToggleLabel = document.getElementById('theme-toggle-label');
 const inputImportarCsv = document.getElementById('input-importar-csv');
@@ -105,6 +108,13 @@ function obterTemaAtual() {
   return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 }
 
+function atualizarIconesTema(tema) {
+  const iconHref = tema === 'dark' ? './assets/favicon-dark.png' : './assets/favicon-light.png';
+  if (appFavicon) appFavicon.href = iconHref;
+  if (appAppleIcon) appAppleIcon.href = iconHref;
+  if (brandLogoImg) brandLogoImg.src = iconHref;
+}
+
 function atualizarBotaoTema(tema) {
   const isDark = tema === 'dark';
   btnThemeToggle.setAttribute('aria-pressed', String(isDark));
@@ -115,6 +125,7 @@ function atualizarBotaoTema(tema) {
   if (themeToggleLabel) {
     themeToggleLabel.textContent = isDark ? 'Tema Claro' : 'Tema Escuro';
   }
+  atualizarIconesTema(tema);
 }
 
 function aplicarTema(novoTema, animar = true) {

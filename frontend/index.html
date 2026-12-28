@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nexus Desk – Quadro de Suporte &amp; Tasks de TI</title>
-  <link rel="icon" type="image/jpeg" href="./assets/favicon.jpg">
-  <link rel="apple-touch-icon" href="./assets/favicon.jpg">
+  <link id="app-favicon" rel="icon" type="image/png" href="./assets/favicon-light.png">
+  <link id="app-apple-icon" rel="apple-touch-icon" href="./assets/favicon-light.png">
   <script>
     (function () {
       try {
@@ -14,6 +14,11 @@
           ? saved
           : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
+        var iconPath = theme === 'dark' ? './assets/favicon-dark.png' : './assets/favicon-light.png';
+        var fav = document.getElementById('app-favicon');
+        var apple = document.getElementById('app-apple-icon');
+        if (fav) fav.href = iconPath;
+        if (apple) apple.href = iconPath;
         // Padrão minimalista: menu inicia retraído no desktop para dar foco total ao Kanban
         var sidebarState = localStorage.getItem('nexus-desk-sidebar');
         if (sidebarState !== 'expanded') {
@@ -40,7 +45,7 @@
       <div class="sidebar-top">
         <div class="brand">
           <div class="brand-logo">
-            <img src="./assets/favicon.jpg" alt="Nexus Desk" class="brand-logo-img">
+            <img id="brand-logo-img" src="./assets/favicon-light.png" alt="Nexus Desk" class="brand-logo-img">
           </div>
           <div class="brand-text">
             <strong class="brand-title">Nexus Desk</strong>

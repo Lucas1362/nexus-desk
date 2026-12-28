@@ -1,0 +1,15 @@
+{
+  "name": "nexus-desk-backend",
+  "version": "1.0.0",
+  "description": "API RESTful em Node.js, Express e SQLite para o sistema Nexus Desk",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "sqlite3": "^5.1.7"
+  }
+}

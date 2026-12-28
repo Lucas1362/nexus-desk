@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus Desk – Gestão de Chamados</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1>Nexus Desk</h1>
+      <p>Painel de gestão de chamados técnicos</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="resumo" aria-label="Resumo de chamados">
+      <article class="card">
+        <span>Total</span>
+        <strong id="metric-total">0</strong>
+      </article>
+      <article class="card">
+        <span>Abertos</span>
+        <strong id="metric-abertos">0</strong>
+      </article>
+      <article class="card">
+        <span>Em andamento</span>
+        <strong id="metric-andamento">0</strong>
+      </article>
+      <article class="card">
+        <span>Resolvidos</span>
+        <strong id="metric-resolvidos">0</strong>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Novo chamado">
+      <h2>Novo Chamado</h2>
+      <form id="form-chamado" class="form-grid">
+        <input type="text" id="titulo" name="titulo" placeholder="Título do chamado" required>
+        <input type="text" id="solicitante" name="solicitante" placeholder="Solicitante" required>
+        <input type="text" id="categoria" name="categoria" placeholder="Categoria (TI, Acesso, Infra...)" required>
+        <select id="prioridade" name="prioridade">
+          <option value="baixa">Prioridade: Baixa</option>
+          <option value="media" selected>Prioridade: Média</option>
+          <option value="alta">Prioridade: Alta</option>
+        </select>
+        <textarea id="descricao" name="descricao" rows="3" placeholder="Descrição detalhada do problema" required></textarea>
+        <button type="submit">Abrir Chamado</button>
+      </form>
+      <p id="feedback" class="feedback" role="status"></p>
+    </section>
+
+    <section class="panel" aria-label="Lista de chamados">
+      <div class="panel-header">
+        <h2>Chamados</h2>
+        <div class="filtros">
+          <input type="search" id="filtro-busca" placeholder="Buscar...">
+          <select id="filtro-status">
+            <option value="">Todos os status</option>
+            <option value="aberto">Aberto</option>
+            <option value="em_andamento">Em andamento</option>
+            <option value="resolvido">Resolvido</option>
+          </select>
+          <select id="filtro-prioridade">
+            <option value="">Todas as prioridades</option>
+            <option value="baixa">Baixa</option>
+            <option value="media">Média</option>
+            <option value="alta">Alta</option>
+          </select>
+        </div>
+      </div>
+      <div id="lista-chamados" class="lista-chamados">
+        <p class="empty">Nenhum chamado carregado ainda.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/api.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

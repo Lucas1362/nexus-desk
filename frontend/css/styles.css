@@ -15,12 +15,19 @@
   --scrollbar-thumb: rgba(15, 23, 42, 0.18);
   --scrollbar-thumb-hover: rgba(15, 23, 42, 0.32);
 
-  /* Fundo base e gradientes ambientais mais ricos para refração visível no vidro */
-  --page-bg: #e8eff8;
-  --ambient-1: rgba(96, 165, 250, 0.42);  /* azul-gelo luminoso */
-  --ambient-2: rgba(167, 139, 250, 0.30); /* lavanda elegante */
-  --ambient-3: rgba(94, 234, 212, 0.30);  /* verde-água suave */
-  --ambient-4: rgba(147, 197, 253, 0.24); /* halo central discreto */
+  /* Fundo base, wallpaper cristalino e overlay sutil (Light Glass) */
+  --page-bg: #eef3f9;
+  --bg-wallpaper: url("../assets/bg-light.jpg");
+  --bg-overlay: linear-gradient(
+    180deg,
+    rgba(241, 245, 251, 0.24) 0%,
+    rgba(238, 243, 249, 0.16) 50%,
+    rgba(241, 245, 251, 0.28) 100%
+  );
+  --ambient-1: rgba(96, 165, 250, 0.22);  /* azul-gelo luminoso */
+  --ambient-2: rgba(167, 139, 250, 0.16); /* lavanda elegante */
+  --ambient-3: rgba(94, 234, 212, 0.16);  /* verde-água suave */
+  --ambient-4: rgba(147, 197, 253, 0.14); /* halo central discreto */
 
   /* Superfícies translúcidas (Light Glass mais vítreo e reflexivo) */
   --glass-bg: rgba(255, 255, 255, 0.48);
@@ -120,12 +127,19 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Fundo base e gradientes ambientais (Dark Glass sóbrio com profundidade) */
-  --page-bg: #090f1d;
-  --ambient-1: rgba(37, 99, 235, 0.28);  /* azul-marinho luminoso contido */
-  --ambient-2: rgba(71, 85, 105, 0.30);  /* ardósia */
-  --ambient-3: rgba(79, 70, 229, 0.20);  /* índigo discreto */
-  --ambient-4: rgba(14, 165, 233, 0.12); /* brilho profundo suave */
+  /* Fundo base, wallpaper cristalino escuro e overlay contido (Dark Glass) */
+  --page-bg: #0b111d;
+  --bg-wallpaper: url("../assets/bg-dark.jpg");
+  --bg-overlay: linear-gradient(
+    180deg,
+    rgba(9, 15, 29, 0.24) 0%,
+    rgba(9, 15, 29, 0.16) 50%,
+    rgba(9, 15, 29, 0.32) 100%
+  );
+  --ambient-1: rgba(37, 99, 235, 0.16);  /* azul-marinho luminoso contido */
+  --ambient-2: rgba(71, 85, 105, 0.18);  /* ardósia */
+  --ambient-3: rgba(79, 70, 229, 0.12);  /* índigo discreto */
+  --ambient-4: rgba(14, 165, 233, 0.08); /* brilho profundo suave */
 
   /* Superfícies translúcidas escuras mais vítreas */
   --glass-bg: rgba(17, 26, 46, 0.54);
@@ -284,7 +298,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Fundo ambiental fixo para profundidade e refração real no vidro */
+/* Fundo ambiental fixo com imagem Light/Dark + refração real no vidro */
 body::before {
   content: "";
   position: fixed;
@@ -293,10 +307,13 @@ body::before {
   pointer-events: none;
   background-color: var(--page-bg);
   background-image:
+    var(--bg-overlay),
     radial-gradient(58% 48% at 10% 8%, var(--ambient-1), transparent 66%),
     radial-gradient(52% 46% at 90% 14%, var(--ambient-2), transparent 64%),
-    radial-gradient(54% 50% at 50% 94%, var(--ambient-3), transparent 68%),
-    radial-gradient(40% 36% at 52% 38%, var(--ambient-4), transparent 72%);
+    var(--bg-wallpaper);
+  background-size: cover, cover, cover, cover;
+  background-position: center, center, center, center;
+  background-repeat: no-repeat;
 }
 
 .hidden {
@@ -548,12 +565,20 @@ body::before {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #2563eb, #1d4ed8);
-  color: #ffffff;
+  overflow: hidden;
+  background-color: #161d2b;
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text {

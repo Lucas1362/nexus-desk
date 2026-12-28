@@ -1,11 +1,11 @@
 const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
+const { DatabaseSync } = require('node:sqlite');
 
 const DB_PATH = process.env.DB_PATH
   ? path.resolve(process.env.DB_PATH)
   : path.join(__dirname, 'nexus_desk.sqlite');
 
-const db = new sqlite3.Database(DB_PATH);
+const db = new DatabaseSync(DB_PATH);
 
 const CREATE_CHAMADOS_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS chamados (
@@ -21,42 +21,27 @@ const CREATE_CHAMADOS_TABLE_SQL = `
   )
 `;
 
-function inicializarBanco() {
-  return new Promise((resolve, reject) => {
-    db.run(CREATE_CHAMADOS_TABLE_SQL, (err) => {
-      if (err) {
-        return reject(err);
-      }
-      resolve();
-    });
-  });
+async function inicializarBanco() {
+  db.exec(CREATE_CHAMADOS_TABLE_SQL);
 }
 
-function run(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function onRun(err) {
-      if (err) return reject(err);
-      resolve({ id: this.lastID, changes: this.changes });
-    });
-  });
+async function run(sql, params = []) {
+  const stmt = db.prepare(sql);
+  const result = stmt.run(...params);
+  return {
+    id: Number(result.lastInsertRowid),
+    changes: Number(result.changes),
+  };
 }
 
-function get(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (err, row) => {
-      if (err) return reject(err);
-      resolve(row);
-    });
-  });
+async function get(sql, params = []) {
+  const stmt = db.prepare(sql);
+  return stmt.get(...params);
 }
 
-function all(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (err, rows) => {
-      if (err) return reject(err);
-      resolve(rows);
-    });
-  });
+async function all(sql, params = []) {
+  const stmt = db.prepare(sql);
+  return stmt.all(...params);
 }
 
 module.exports = {

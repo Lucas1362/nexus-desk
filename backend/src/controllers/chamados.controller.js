@@ -5,7 +5,7 @@ const STATUS_VALIDOS = ['aberto', 'em_andamento', 'resolvido'];
 
 async function listarChamados(req, res, next) {
   try {
-    const { status, prioridade, busca, ordem = 'desc' } = req.query;
+    const { status, prioridade, categoria, busca, ordem = 'desc' } = req.query;
     const condicoes = [];
     const params = [];
 
@@ -23,6 +23,11 @@ async function listarChamados(req, res, next) {
       }
       condicoes.push('prioridade = ?');
       params.push(prioridade);
+    }
+
+    if (categoria && categoria.trim()) {
+      condicoes.push('categoria = ?');
+      params.push(categoria.trim());
     }
 
     if (busca && busca.trim()) {

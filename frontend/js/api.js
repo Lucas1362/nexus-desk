@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL =
+  window.location.protocol === 'file:' ? 'http://localhost:3000/api' : '/api';
 
 async function request(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -16,6 +17,9 @@ async function request(endpoint, options = {}) {
 }
 
 const NexusAPI = {
+  verificarSaude() {
+    return request('/health');
+  },
   listarChamados(filtros = {}) {
     const params = new URLSearchParams();
     Object.entries(filtros).forEach(([key, value]) => {
@@ -27,17 +31,29 @@ const NexusAPI = {
   obterResumo() {
     return request('/chamados/resumo');
   },
+  buscarChamado(id) {
+    return request(`/chamados/${id}`);
+  },
   criarChamado(payload) {
     return request('/chamados', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
   },
-  atualizarStatus(id, status) {
+  atualizarChamado(id, payload) {
+    return request(`/chamados/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+  alterarStatus(id, status) {
     return request(`/chamados/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     });
+  },
+  atualizarStatus(id, status) {
+    return this.alterarStatus(id, status);
   },
   excluirChamado(id) {
     return request(`/chamados/${id}`, {

@@ -3,78 +3,348 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nexus Desk – Gestão de Chamados</title>
+  <title>Nexus Desk – Central de Suporte &amp; Tasks de TI</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('nexus-desk-theme');
+        var theme = saved === 'dark' || saved === 'light'
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="container">
-      <h1>Nexus Desk</h1>
-      <p>Painel de gestão de chamados técnicos</p>
-    </div>
-  </header>
+  <div class="app-shell">
+    <!-- Topbar Sticky com Glassmorphism e Alternância de Tema -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+          </div>
+          <div>
+            <h1>Nexus Desk</h1>
+            <p class="topbar-sub">Central de Suporte &amp; Tasks de TI</p>
+          </div>
+        </div>
 
-  <main class="container">
-    <section class="resumo" aria-label="Resumo de chamados">
-      <article class="card">
-        <span>Total</span>
-        <strong id="metric-total">0</strong>
-      </article>
-      <article class="card">
-        <span>Abertos</span>
-        <strong id="metric-abertos">0</strong>
-      </article>
-      <article class="card">
-        <span>Em andamento</span>
-        <strong id="metric-andamento">0</strong>
-      </article>
-      <article class="card">
-        <span>Resolvidos</span>
-        <strong id="metric-resolvidos">0</strong>
-      </article>
-    </section>
+        <div class="topbar-actions">
+          <span class="api-indicator" id="api-status" aria-live="polite">Conectando...</span>
 
-    <section class="panel" aria-label="Novo chamado">
-      <h2>Novo Chamado</h2>
-      <form id="form-chamado" class="form-grid">
-        <input type="text" id="titulo" name="titulo" placeholder="Título do chamado" required>
-        <input type="text" id="solicitante" name="solicitante" placeholder="Solicitante" required>
-        <input type="text" id="categoria" name="categoria" placeholder="Categoria (TI, Acesso, Infra...)" required>
-        <select id="prioridade" name="prioridade">
-          <option value="baixa">Prioridade: Baixa</option>
-          <option value="media" selected>Prioridade: Média</option>
-          <option value="alta">Prioridade: Alta</option>
-        </select>
-        <textarea id="descricao" name="descricao" rows="3" placeholder="Descrição detalhada do problema" required></textarea>
-        <button type="submit">Abrir Chamado</button>
-      </form>
-      <p id="feedback" class="feedback" role="status"></p>
-    </section>
+          <button type="button" id="btn-theme-toggle" class="btn btn-icon" aria-label="Alternar para tema escuro" aria-pressed="false" title="Alternar tema claro/escuro">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
 
-    <section class="panel" aria-label="Lista de chamados">
-      <div class="panel-header">
-        <h2>Chamados</h2>
-        <div class="filtros">
-          <input type="search" id="filtro-busca" placeholder="Buscar...">
-          <select id="filtro-status">
-            <option value="">Todos os status</option>
-            <option value="aberto">Aberto</option>
-            <option value="em_andamento">Em andamento</option>
-            <option value="resolvido">Resolvido</option>
-          </select>
-          <select id="filtro-prioridade">
-            <option value="">Todas as prioridades</option>
-            <option value="baixa">Baixa</option>
-            <option value="media">Média</option>
-            <option value="alta">Alta</option>
-          </select>
+          <button type="button" id="btn-exportar-csv" class="btn btn-secondary" title="Exportar chamados filtrados em CSV">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>CSV</span>
+          </button>
+
+          <button type="button" id="btn-recarregar" class="btn btn-secondary" aria-label="Atualizar chamados" title="Atualizar lista">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Atualizar</span>
+          </button>
+
+          <button type="button" id="btn-novo-chamado" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Novo Chamado</span>
+          </button>
         </div>
       </div>
-      <div id="lista-chamados" class="lista-chamados">
-        <p class="empty">Nenhum chamado carregado ainda.</p>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="content">
+      <!-- Dashboard de Métricas com Stagger, Spotlight e Barra de Progresso -->
+      <section class="dashboard-section" aria-label="Indicadores de atendimento">
+        <div class="metrics-grid">
+          <article class="metric-card metric-total" style="--i: 0">
+            <div class="metric-head">
+              <span>Total</span>
+              <span class="dot dot-slate" aria-hidden="true"></span>
+            </div>
+            <strong id="metric-total" class="metric-value">0</strong>
+            <small>Chamados registrados</small>
+          </article>
+
+          <article class="metric-card metric-aberto" style="--i: 1">
+            <div class="metric-head">
+              <span>Abertos</span>
+              <span class="dot dot-blue" aria-hidden="true"></span>
+            </div>
+            <strong id="metric-abertos" class="metric-value">0</strong>
+            <small>Aguardando atendimento</small>
+          </article>
+
+          <article class="metric-card metric-andamento" style="--i: 2">
+            <div class="metric-head">
+              <span>Em andamento</span>
+              <span class="dot dot-amber" aria-hidden="true"></span>
+            </div>
+            <strong id="metric-andamento" class="metric-value">0</strong>
+            <small>Em execução pela TI</small>
+          </article>
+
+          <article class="metric-card metric-resolvido" style="--i: 3">
+            <div class="metric-head">
+              <span>Resolvidos</span>
+              <span class="dot dot-green" aria-hidden="true"></span>
+            </div>
+            <strong id="metric-resolvidos" class="metric-value">0</strong>
+            <small id="metric-taxa">0% concluídos</small>
+          </article>
+        </div>
+
+        <div class="progress-panel" aria-label="Progresso de resolução de chamados">
+          <div class="progress-header">
+            <span class="progress-title">Progresso de resolução</span>
+            <span class="progress-meta" id="progress-label">0 de 0 resolvidos (0%)</span>
+          </div>
+          <div class="progress-track" role="progressbar" id="progress-bar-role" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Barra Enxuta de Filtros + Abas de Status exclusivas do modo Planilha -->
+      <section class="toolbar-panel" aria-label="Filtros e visualização">
+        <div id="planilha-status-bar" class="status-tabs-bar hidden" role="tablist" aria-label="Filtrar por status na planilha">
+          <button type="button" class="tab-btn active" data-tab-status="">Todos</button>
+          <button type="button" class="tab-btn" data-tab-status="aberto">Abertos</button>
+          <button type="button" class="tab-btn" data-tab-status="em_andamento">Em andamento</button>
+          <button type="button" class="tab-btn" data-tab-status="resolvido">Resolvidos</button>
+        </div>
+
+        <div class="filters-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input type="search" id="filtro-busca" placeholder="Buscar por título, solicitante, categoria ou descrição...">
+          </div>
+
+          <select id="filtro-categoria" aria-label="Filtrar por categoria">
+            <option value="">Todas as categorias</option>
+            <option value="Acesso e Senhas">Acesso e Senhas</option>
+            <option value="E-mail e Mensageria">E-mail e Mensageria</option>
+            <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
+            <option value="Software e Sistemas">Software e Sistemas</option>
+            <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
+            <option value="Operações de TI">Operações de TI</option>
+          </select>
+
+          <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
+            <option value="">Todas as prioridades</option>
+            <option value="alta">Prioridade: Alta</option>
+            <option value="media">Prioridade: Média</option>
+            <option value="baixa">Prioridade: Baixa</option>
+          </select>
+
+          <select id="filtro-ordem" aria-label="Ordenar por data">
+            <option value="desc">Mais recentes</option>
+            <option value="asc">Mais antigos</option>
+          </select>
+
+          <button type="button" id="btn-limpar-filtros" class="btn btn-ghost">Limpar</button>
+
+          <div class="view-switcher" role="group" aria-label="Alternar modo de visualização">
+            <button type="button" class="view-pill active" data-view="quadro">Kanban</button>
+            <button type="button" class="view-pill" data-view="planilha">Planilha</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quadro Kanban com 3 Colunas e Drag and Drop Nativo -->
+      <section id="view-quadro" class="board-grid" aria-label="Quadro Kanban de chamados">
+        <div class="board-column column-aberto" data-status="aberto">
+          <div class="board-col-header">
+            <span class="dot dot-blue" aria-hidden="true"></span>
+            <h2>Abertos</h2>
+            <span class="col-count" id="col-count-aberto">0</span>
+          </div>
+          <div class="board-col-list" id="col-list-aberto" data-status="aberto"></div>
+        </div>
+
+        <div class="board-column column-em_andamento" data-status="em_andamento">
+          <div class="board-col-header">
+            <span class="dot dot-amber" aria-hidden="true"></span>
+            <h2>Em andamento</h2>
+            <span class="col-count" id="col-count-em_andamento">0</span>
+          </div>
+          <div class="board-col-list" id="col-list-em_andamento" data-status="em_andamento"></div>
+        </div>
+
+        <div class="board-column column-resolvido" data-status="resolvido">
+          <div class="board-col-header">
+            <span class="dot dot-green" aria-hidden="true"></span>
+            <h2>Resolvidos</h2>
+            <span class="col-count" id="col-count-resolvido">0</span>
+          </div>
+          <div class="board-col-list" id="col-list-resolvido" data-status="resolvido"></div>
+        </div>
+      </section>
+
+      <!-- Visualização Alternativa: Planilha Interativa -->
+      <section id="view-planilha" class="sheet-panel hidden" aria-label="Planilha de chamados de TI">
+        <div class="sheet-header">
+          <h2 id="sheet-title">Planilha de Chamados</h2>
+          <span class="sheet-counter" id="sheet-counter">0 registros exibidos</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th class="col-check">Concluído</th>
+                <th class="col-id">#ID</th>
+                <th class="col-titulo">Chamado / Task de TI</th>
+                <th class="col-solicitante">Solicitante</th>
+                <th class="col-categoria">Categoria</th>
+                <th class="col-prioridade">Prioridade</th>
+                <th class="col-status">Status</th>
+                <th class="col-data">Aberto em</th>
+                <th class="col-acoes">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-chamados-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Glass de Novo Chamado / Detalhes e Edição -->
+  <div id="modal-chamado" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-titulo-label">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-titulo-label">Novo Chamado de TI</h2>
+        <button type="button" class="icon-close" data-close-modal="modal-chamado" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-    </section>
-  </main>
+
+      <form id="form-chamado" class="modal-form">
+        <input type="hidden" id="chamado-id">
+
+        <div class="field-full">
+          <label for="titulo">Título do chamado / task *</label>
+          <input type="text" id="titulo" name="titulo" placeholder="Ex.: Falha no envio de e-mails corporativos" required>
+        </div>
+
+        <div class="form-grid-4">
+          <div>
+            <label for="solicitante">Solicitante *</label>
+            <input type="text" id="solicitante" name="solicitante" placeholder="Ex.: Maria (Financeiro)" required>
+          </div>
+
+          <div>
+            <label for="categoria">Categoria *</label>
+            <select id="categoria" name="categoria" required>
+              <option value="Acesso e Senhas">Acesso e Senhas</option>
+              <option value="E-mail e Mensageria">E-mail e Mensageria</option>
+              <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
+              <option value="Software e Sistemas">Software e Sistemas</option>
+              <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
+              <option value="Operações de TI">Operações de TI</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="prioridade">Prioridade *</label>
+            <select id="prioridade" name="prioridade" required>
+              <option value="baixa">Baixa</option>
+              <option value="media" selected>Média</option>
+              <option value="alta">Alta</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="status">Status *</label>
+            <select id="status" name="status" required>
+              <option value="aberto" selected>Aberto</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="resolvido">Resolvido</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-full">
+          <label for="descricao">Descrição detalhada da solicitação *</label>
+          <textarea id="descricao" name="descricao" rows="4" placeholder="Descreva o problema, impacto, sistema afetado ou passos para reproduzir..." required></textarea>
+        </div>
+
+        <p id="modal-meta" class="modal-meta hidden"></p>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-chamado">Cancelar</button>
+          <button type="submit" id="btn-salvar-chamado" class="btn btn-primary">Salvar Chamado</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Glass de Confirmação de Exclusão -->
+  <div id="modal-excluir" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-excluir-titulo">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-excluir-titulo">Excluir chamado</h2>
+        <button type="button" class="icon-close" data-close-modal="modal-excluir" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-excluir-texto"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modal-excluir">Cancelar</button>
+        <button type="button" id="btn-confirmar-excluir" class="btn btn-danger">Excluir definitivamente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts Glass Animados -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
   <script src="./js/api.js"></script>
   <script src="./js/app.js"></script>

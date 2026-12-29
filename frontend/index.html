@@ -6,34 +6,7 @@
   <title>Nexus Desk – Quadro de Suporte &amp; Tasks de TI</title>
   <link id="app-favicon" rel="icon" type="image/png" href="./assets/favicon-light.png">
   <link id="app-apple-icon" rel="apple-touch-icon" href="./assets/favicon-light.png">
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('nexus-desk-theme');
-        var theme = saved === 'dark' || saved === 'light'
-          ? saved
-          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', theme);
-        var iconPath = theme === 'dark' ? './assets/favicon-dark.png' : './assets/favicon-light.png';
-        var fav = document.getElementById('app-favicon');
-        var apple = document.getElementById('app-apple-icon');
-        if (fav) fav.href = iconPath;
-        if (apple) apple.href = iconPath;
-        // Padrão minimalista: menu inicia retraído no desktop para dar foco total ao Kanban
-        var sidebarState = localStorage.getItem('nexus-desk-sidebar');
-        if (sidebarState !== 'expanded') {
-          document.documentElement.setAttribute('data-sidebar', 'collapsed');
-        }
-        var savedWidth = parseInt(localStorage.getItem('nexus-desk-sidebar-width'), 10);
-        if (savedWidth >= 210 && savedWidth <= 440) {
-          document.documentElement.style.setProperty('--sidebar-width', savedWidth + 'px');
-        }
-      } catch (_e) {
-        document.documentElement.setAttribute('data-theme', 'light');
-        document.documentElement.setAttribute('data-sidebar', 'collapsed');
-      }
-    })();
-  </script>
+  <script src="./js/theme-init.js"></script>
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
@@ -67,7 +40,7 @@
         </button>
       </div>
 
-      <!-- Ação Principal -->
+      <!-- Ação Principal Fixa -->
       <div class="sidebar-primary-action">
         <button type="button" id="btn-novo-chamado" class="btn btn-primary sidebar-cta" title="Abrir novo chamado de TI">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -78,133 +51,115 @@
         </button>
       </div>
 
-      <!-- Atalho de Busca/Filtros no modo Rail (abre o menu e foca busca) -->
-      <button type="button" id="btn-rail-filtros" class="sidebar-btn rail-only-btn" title="Abrir filtros e busca">
-        <span class="icon-dot-wrap">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-          </svg>
-          <span id="rail-filter-dot" class="filter-indicator-dot hidden" aria-hidden="true"></span>
-        </span>
-      </button>
-
-      <!-- Visualizações -->
-      <nav class="sidebar-section" aria-label="Visualizações">
-        <span class="sidebar-section-title">Visualização</span>
-        <button type="button" class="sidebar-btn active" data-view="quadro" title="Quadro Kanban">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="5" height="16" rx="1.2"></rect>
-            <rect x="10" y="4" width="5" height="11" rx="1.2"></rect>
-            <rect x="17" y="4" width="4" height="14" rx="1.2"></rect>
-          </svg>
-          <span class="sidebar-label">Quadro Kanban</span>
-        </button>
-        <button type="button" class="sidebar-btn" data-view="planilha" title="Planilha de Chamados">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-            <line x1="9" y1="4" x2="9" y2="20"></line>
-          </svg>
-          <span class="sidebar-label">Planilha</span>
-        </button>
-      </nav>
-
-      <!-- Painel Expandido: Resumo de Métricas + Filtros (oculto no Rail fino) -->
-      <div class="sidebar-expanded-blocks">
-        <!-- Mini Dashboard 2x2 -->
-        <section class="sidebar-block" aria-label="Resumo dos chamados">
-          <span class="sidebar-section-title">Resumo</span>
-          <div class="sidebar-metrics-grid">
-            <div class="mini-metric mini-metric-total">
-              <span class="mini-metric-label">Total</span>
-              <strong id="metric-total" class="metric-value">0</strong>
-            </div>
-            <div class="mini-metric mini-metric-aberto">
-              <span class="mini-metric-label">Abertos</span>
-              <strong id="metric-abertos" class="metric-value">0</strong>
-            </div>
-            <div class="mini-metric mini-metric-andamento">
-              <span class="mini-metric-label">Andamento</span>
-              <strong id="metric-andamento" class="metric-value">0</strong>
-            </div>
-            <div class="mini-metric mini-metric-resolvido">
-              <span class="mini-metric-label">Resolvidos</span>
-              <strong id="metric-resolvidos" class="metric-value">0</strong>
-            </div>
-          </div>
-        </section>
-
-        <!-- Filtros e Busca Integrados ao Menu -->
-        <section class="sidebar-block" aria-label="Filtros e busca">
-          <div class="sidebar-block-head">
-            <span class="sidebar-section-title">Filtros</span>
-            <button type="button" id="btn-limpar-filtros" class="btn-link-clear">Limpar</button>
-          </div>
-
-          <div class="sidebar-filters">
-            <div class="search-wrap">
-              <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"></circle>
-                <path d="m21 21-4.3-4.3"></path>
-              </svg>
-              <input type="search" id="filtro-busca" placeholder="Buscar chamado...">
-            </div>
-
-            <select id="filtro-categoria" aria-label="Filtrar por categoria">
-              <option value="">Todas as categorias</option>
-              <option value="Acesso e Senhas">Acesso e Senhas</option>
-              <option value="E-mail e Mensageria">E-mail e Mensageria</option>
-              <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
-              <option value="Software e Sistemas">Software e Sistemas</option>
-              <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
-              <option value="Operações de TI">Operações de TI</option>
-            </select>
-
-            <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
-              <option value="">Todas as prioridades</option>
-              <option value="alta">Prioridade: Alta</option>
-              <option value="media">Prioridade: Média</option>
-              <option value="baixa">Prioridade: Baixa</option>
-            </select>
-
-            <select id="filtro-ordem" aria-label="Ordenar por data">
-              <option value="desc">Mais recentes</option>
-              <option value="asc">Mais antigos</option>
-            </select>
-          </div>
-        </section>
-      </div>
-
-      <!-- Ferramentas de Dados -->
-      <div class="sidebar-section" role="group" aria-label="Ferramentas de dados">
-        <span class="sidebar-section-title">Dados</span>
-        <button type="button" id="btn-importar-csv" class="sidebar-btn" title="Importar chamados de arquivo CSV">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-          <span class="sidebar-label">Importar CSV</span>
-        </button>
-        <input type="file" id="input-importar-csv" class="hidden" accept=".csv,text/csv">
-
-        <button type="button" id="btn-exportar-csv" class="sidebar-btn" title="Exportar chamados filtrados para CSV">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span class="sidebar-label">Exportar CSV</span>
+      <!-- Área Central com Scroll Independente (mantém topo e rodapé sempre visíveis) -->
+      <div class="sidebar-scroll">
+        <!-- Atalho de Busca/Filtros no modo Rail (abre o menu e foca busca) -->
+        <button type="button" id="btn-rail-filtros" class="sidebar-btn rail-only-btn" title="Abrir filtros e busca">
+          <span class="icon-dot-wrap">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <span id="rail-filter-dot" class="filter-indicator-dot hidden" aria-hidden="true"></span>
+          </span>
         </button>
 
-        <button type="button" id="btn-recarregar" class="sidebar-btn" title="Atualizar dados da API">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-            <path d="M3 3v5h5"></path>
-          </svg>
-          <span class="sidebar-label">Atualizar</span>
-        </button>
+        <!-- Painel Expandido: Resumo de Métricas + Filtros (oculto no Rail fino) -->
+        <div class="sidebar-expanded-blocks">
+          <!-- Mini Dashboard 2x2 -->
+          <section class="sidebar-block" aria-label="Resumo dos chamados">
+            <span class="sidebar-section-title">Resumo</span>
+            <div class="sidebar-metrics-grid">
+              <div class="mini-metric mini-metric-total">
+                <span class="mini-metric-label">Total</span>
+                <strong id="metric-total" class="metric-value">0</strong>
+              </div>
+              <div class="mini-metric mini-metric-aberto">
+                <span class="mini-metric-label">Abertos</span>
+                <strong id="metric-abertos" class="metric-value">0</strong>
+              </div>
+              <div class="mini-metric mini-metric-andamento">
+                <span class="mini-metric-label">Andamento</span>
+                <strong id="metric-andamento" class="metric-value">0</strong>
+              </div>
+              <div class="mini-metric mini-metric-resolvido">
+                <span class="mini-metric-label">Resolvidos</span>
+                <strong id="metric-resolvidos" class="metric-value">0</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Filtros e Busca Integrados ao Menu -->
+          <section class="sidebar-block" aria-label="Filtros e busca">
+            <div class="sidebar-block-head">
+              <span class="sidebar-section-title">Filtros</span>
+              <button type="button" id="btn-limpar-filtros" class="btn-link-clear">Limpar</button>
+            </div>
+
+            <div class="sidebar-filters">
+              <div class="search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input type="search" id="filtro-busca" placeholder="Buscar chamado...">
+              </div>
+
+              <select id="filtro-categoria" aria-label="Filtrar por categoria">
+                <option value="">Todas as categorias</option>
+                <option value="Acesso e Senhas">Acesso e Senhas</option>
+                <option value="E-mail e Mensageria">E-mail e Mensageria</option>
+                <option value="Infraestrutura e Rede">Infraestrutura e Rede</option>
+                <option value="Software e Sistemas">Software e Sistemas</option>
+                <option value="Hardware e Equipamentos">Hardware e Equipamentos</option>
+                <option value="Operações de TI">Operações de TI</option>
+              </select>
+
+              <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
+                <option value="">Todas as prioridades</option>
+                <option value="alta">Prioridade: Alta</option>
+                <option value="media">Prioridade: Média</option>
+                <option value="baixa">Prioridade: Baixa</option>
+              </select>
+
+              <select id="filtro-ordem" aria-label="Ordenar por data">
+                <option value="desc">Mais recentes</option>
+                <option value="asc">Mais antigos</option>
+              </select>
+            </div>
+          </section>
+        </div>
+
+        <!-- Ferramentas de Dados -->
+        <div class="sidebar-section" role="group" aria-label="Ferramentas de dados">
+          <span class="sidebar-section-title">Dados</span>
+          <button type="button" id="btn-importar-csv" class="sidebar-btn" title="Importar chamados de arquivo CSV">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span class="sidebar-label">Importar CSV</span>
+          </button>
+          <input type="file" id="input-importar-csv" class="hidden" accept=".csv,text/csv">
+
+          <button type="button" id="btn-exportar-csv" class="sidebar-btn" title="Exportar chamados filtrados para CSV">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span class="sidebar-label">Exportar CSV</span>
+          </button>
+
+          <button type="button" id="btn-recarregar" class="sidebar-btn" title="Atualizar dados da API">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span class="sidebar-label">Atualizar</span>
+          </button>
+        </div>
       </div>
 
       <!-- Rodapé: Anel Radial Discreto + Troca de Tema -->

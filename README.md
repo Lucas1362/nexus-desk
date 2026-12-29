@@ -41,19 +41,20 @@ Projeto/
 
 ## Como executar o projeto
 
-### Backend (API REST)
-> Requer **Node.js** (v18+) instalado.
+### Execução local (porta única `3000`)
+> Requer **Node.js** (v22.5+, utiliza `node:sqlite` nativo).
 
 ```powershell
 cd backend
-npm install
-npm start
+npm.cmd install
+node src\server.js
 ```
 
-A API sobe por padrão em `http://localhost:3000/api` e cria automaticamente o arquivo SQLite e a tabela `chamados` na inicialização.
+O servidor sobe em `http://localhost:3000` (bind seguro em `127.0.0.1`), servindo **frontend + API REST (`/api`)** na mesma porta e criando automaticamente o banco SQLite e a tabela `chamados`.
 
-### Frontend
-Abra `frontend/index.html` no navegador ou utilize a extensão **Live Server** no VS Code.
+### Hospedagem / Demonstração via Túnel HTTPS (Cloudflare Tunnel)
+1. Configure `backend/.env` a partir de `backend/.env.example` (mantenha `TRUST_PROXY=true` para túneis e preencha `APP_USER` / `APP_PASS` caso queira proteger a demonstração com senha HTTP Basic Auth).
+2. Dê duplo clique em **`iniciar-hospedagem.cmd`** (ou execute `.\iniciar-hospedagem.ps1` na raiz do projeto) para iniciar automaticamente o servidor e abrir o túnel `cloudflared` com URL pública `https://*.trycloudflare.com`.
 
 ## Endpoints da API (`/api`)
 

@@ -1,5 +1,4 @@
-const API_BASE_URL =
-  window.location.protocol === 'file:' ? 'http://localhost:3000/api' : '/api';
+const API_BASE_URL = '/api';
 
 async function request(endpoint, options = {}) {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {

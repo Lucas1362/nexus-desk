@@ -209,6 +209,9 @@ function atualizarIndicadorFiltrosAtivos() {
   if (state.busca) ativos.push(`"${state.busca}"`);
   if (state.categoria) ativos.push(state.categoria);
   if (state.prioridade) ativos.push(LABELS_PRIORIDADE[state.prioridade] || state.prioridade);
+  if (state.view === 'planilha' && state.status) {
+    ativos.push(LABELS_STATUS[state.status] || state.status);
+  }
   if (state.ordem === 'asc') ativos.push('Mais antigos');
 
   const temFiltro = ativos.length > 0;
@@ -787,7 +790,7 @@ function criarCardKanban(chamado) {
   const btnEditar = document.createElement('button');
   btnEditar.type = 'button';
   btnEditar.className = 'btn btn-secondary btn-sm';
-  btnEditar.textContent = 'Editar';
+  btnEditar.textContent = 'Detalhes';
   btnEditar.addEventListener('click', () => abrirModalEdicao(chamado));
 
   const btnExcluir = document.createElement('button');
@@ -981,7 +984,7 @@ function renderizarPlanilhaMobile(chamados) {
     const btnEditar = document.createElement('button');
     btnEditar.type = 'button';
     btnEditar.className = 'btn btn-secondary btn-sm';
-    btnEditar.textContent = 'Editar';
+    btnEditar.textContent = 'Detalhes';
     btnEditar.addEventListener('click', () => abrirModalEdicao(chamado));
 
     const btnExcluir = document.createElement('button');
@@ -1092,7 +1095,7 @@ function renderizarPlanilha(chamados) {
     const btnEditar = document.createElement('button');
     btnEditar.type = 'button';
     btnEditar.className = 'btn btn-secondary btn-sm';
-    btnEditar.textContent = 'Editar';
+    btnEditar.textContent = 'Detalhes';
     btnEditar.addEventListener('click', () => abrirModalEdicao(chamado));
 
     const btnExcluir = document.createElement('button');
@@ -1331,7 +1334,11 @@ function exportarCSV() {
     'Atualizado em',
   ];
 
-  const escapar = (valor) => `"${String(valor ?? '').replace(/"/g, '""')}"`;
+  const escapar = (valor) => {
+    const str = String(valor ?? '');
+    const seguro = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${seguro.replace(/"/g, '""')}"`;
+  };
 
   const linhas = lista.map((c) =>
     [
@@ -1520,7 +1527,10 @@ if (btnToggleAllMobile) {
   });
 }
 
+let buscaTimeout = null;
+
 document.getElementById('btn-limpar-filtros').addEventListener('click', () => {
+  clearTimeout(buscaTimeout);
   state.status = '';
   state.categoria = '';
   state.prioridade = '';
@@ -1556,7 +1566,6 @@ document.querySelectorAll('[data-tab-status]').forEach((btn) => {
   });
 });
 
-let buscaTimeout = null;
 filtroBusca.addEventListener('input', () => {
   clearTimeout(buscaTimeout);
   buscaTimeout = setTimeout(() => {

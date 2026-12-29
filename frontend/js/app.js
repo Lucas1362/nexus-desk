@@ -55,14 +55,12 @@ const btnRailFiltros = document.getElementById('btn-rail-filtros');
 const railFilterDot = document.getElementById('rail-filter-dot');
 const activeFilterPill = document.getElementById('active-filter-pill');
 const activeFilterText = document.getElementById('active-filter-text');
-const workspaceContextLabel = document.getElementById('workspace-context-label');
 const appFavicon = document.getElementById('app-favicon');
 const appAppleIcon = document.getElementById('app-apple-icon');
 const brandLogoImg = document.getElementById('brand-logo-img');
 const btnThemeToggle = document.getElementById('btn-theme-toggle');
 const themeToggleLabel = document.getElementById('theme-toggle-label');
 const inputImportarCsv = document.getElementById('input-importar-csv');
-const apiStatusEl = document.getElementById('api-status');
 const tabelaBody = document.getElementById('tabela-chamados-body');
 const planilhaMobileAccordion = document.getElementById('planilha-mobile-accordion');
 const btnToggleAllMobile = document.getElementById('btn-toggle-all-mobile');
@@ -441,7 +439,7 @@ function renderizarSkeletonKanban() {
 function renderizarSkeletonPlanilha() {
   tabelaBody.replaceChildren();
   const tableFrag = document.createDocumentFragment();
-  const larguras = ['w-40', 'w-40', 'w-95', 'w-75', 'w-75', 'w-60', 'w-75', 'w-60', 'w-60'];
+  const larguras = ['w-40', 'w-95', 'w-75', 'w-75', 'w-60', 'w-75', 'w-60', 'w-75'];
 
   for (let r = 0; r < 4; r += 1) {
     const tr = document.createElement('tr');
@@ -604,7 +602,8 @@ function animarTransicaoFLIP(posicoesAntes, idMovido = null) {
    Atualização Otimista de Status com Rollback + Transição FLIP
    ========================================================================== */
 
-async function alterarStatusComOtimismo(chamadoId, novoStatus) {
+async function alterarStatusComOtimismo(chamadoId, novoStatus, opcoes = {}) {
+  const { usarFlip = true, destacarPouso = false } = opcoes;
   const idNum = Number(chamadoId);
   if (state.pendingIds.has(idNum)) return;
 
@@ -613,15 +612,24 @@ async function alterarStatusComOtimismo(chamadoId, novoStatus) {
 
   const statusAnterior = alvo.status;
   const resumoAnterior = { ...state.resumo };
-  const posicoesAntes = capturarPosicoesKanban();
+  const posicoesAntes = usarFlip ? capturarPosicoesKanban() : null;
 
   state.pendingIds.add(idNum);
   alvo.status = novoStatus;
   ajustarResumoOtimista(statusAnterior, novoStatus);
   renderizarTodasVisualizacoes();
-  animarTransicaoFLIP(posicoesAntes, idNum);
+  if (usarFlip) {
+    animarTransicaoFLIP(posicoesAntes, idNum);
+  } else if (destacarPouso && !prefersReducedMotion()) {
+    const novoCard = document.querySelector(`.board-card[data-id="${idNum}"]`);
+    if (novoCard) {
+      novoCard.classList.add('is-just-landed');
+      setTimeout(() => novoCard.classList.remove('is-just-landed'), 480);
+    }
+  }
 
   try {
+    marcarMutacaoLocal(idNum);
     const atualizado = await NexusAPI.alterarStatus(idNum, novoStatus);
     if (atualizado) {
       Object.assign(alvo, atualizado);
@@ -639,16 +647,8 @@ async function alterarStatusComOtimismo(chamadoId, novoStatus) {
   } finally {
     state.pendingIds.delete(idNum);
     // Atualiza apenas controles desabilitados sem re-disparar animação de entrada
-    document
-      .querySelectorAll(`[data-id="${idNum}"] .done-checkbox, [data-id="${idNum}"] .status-select`)
-      .forEach((ctrl) => {
-        ctrl.disabled = false;
-      });
-    document.querySelectorAll(`[data-id="${idNum}"] .done-toggle`).forEach((lbl) => {
-      lbl.classList.remove('is-busy');
-    });
-    document.querySelectorAll(`.board-card[data-id="${idNum}"]`).forEach((card) => {
-      card.draggable = true;
+    document.querySelectorAll(`[data-id="${idNum}"] .btn-concluir`).forEach((ctrl) => {
+      ctrl.disabled = false;
     });
   }
 }
@@ -657,53 +657,60 @@ async function alterarStatusComOtimismo(chamadoId, novoStatus) {
    Construção Segura de Componentes DOM (document.createElement + textContent)
    ========================================================================== */
 
-function criarCheckboxConcluido(chamado, mostrarRotulo = true) {
+function criarCheckSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const poly = document.createElementNS(ns, 'polyline');
+  poly.setAttribute('points', '20 6 9 17 4 12');
+  svg.appendChild(poly);
+  return svg;
+}
+
+function criarBotaoConcluir(chamado) {
   const busy = state.pendingIds.has(Number(chamado.id));
-  const label = document.createElement('label');
-  label.className = busy ? 'done-toggle is-busy' : 'done-toggle';
+  const resolvido = chamado.status === 'resolvido';
 
-  const checkbox = document.createElement('input');
-  checkbox.type = 'checkbox';
-  checkbox.className = 'done-checkbox';
-  checkbox.checked = chamado.status === 'resolvido';
-  checkbox.disabled = busy;
-  checkbox.setAttribute('aria-label', `Marcar chamado ${chamado.id} como concluído`);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = resolvido ? 'btn-concluir is-done' : 'btn-concluir';
+  btn.disabled = busy;
+  btn.setAttribute('aria-pressed', String(resolvido));
+  btn.setAttribute(
+    'aria-label',
+    resolvido
+      ? `Reabrir chamado ${chamado.id}`
+      : `Marcar chamado ${chamado.id} como concluído`
+  );
+  btn.title = resolvido ? 'Clique para reabrir o chamado' : 'Marcar como concluído';
 
-  checkbox.addEventListener('change', () => {
-    const destino = checkbox.checked ? 'resolvido' : 'aberto';
+  const texto = document.createElement('span');
+  texto.textContent = resolvido ? 'Concluído' : 'Concluir';
+  btn.append(criarCheckSvg(), texto);
+
+  btn.addEventListener('click', () => {
+    const destino = resolvido ? 'aberto' : 'resolvido';
     alterarStatusComOtimismo(chamado.id, destino);
   });
 
-  label.appendChild(checkbox);
-  if (mostrarRotulo) {
-    const texto = document.createElement('span');
-    texto.textContent = chamado.status === 'resolvido' ? 'Concluído' : 'Marcar como concluído';
-    label.appendChild(texto);
-  }
-
-  return label;
+  return btn;
 }
 
-function criarSeletorStatus(chamado) {
-  const busy = state.pendingIds.has(Number(chamado.id));
-  const select = document.createElement('select');
-  select.className = `status-select status-${chamado.status}`;
-  select.disabled = busy;
-  select.setAttribute('aria-label', `Alterar status do chamado ${chamado.id}`);
-
-  Object.entries(LABELS_STATUS).forEach(([valor, rotulo]) => {
-    const opt = document.createElement('option');
-    opt.value = valor;
-    opt.textContent = rotulo;
-    opt.selected = chamado.status === valor;
-    select.appendChild(opt);
-  });
-
-  select.addEventListener('change', () => {
-    alterarStatusComOtimismo(chamado.id, select.value);
-  });
-
-  return select;
+function criarBadgeStatus(status) {
+  const badge = document.createElement('span');
+  const chave = LABELS_STATUS[status] ? status : 'aberto';
+  badge.className = `status-pill status-pill-${chave}`;
+  badge.textContent = LABELS_STATUS[chave];
+  return badge;
 }
 
 function criarBadgePrioridade(prioridade) {
@@ -718,25 +725,11 @@ function criarCardKanban(chamado) {
   const card = document.createElement('article');
   card.className =
     chamado.status === 'resolvido' ? 'board-card is-resolved' : 'board-card';
-  card.draggable = !state.pendingIds.has(Number(chamado.id));
   card.dataset.id = String(chamado.id);
   card.dataset.status = chamado.status;
 
-  card.addEventListener('dragstart', (event) => {
-    state.draggedId = Number(chamado.id);
-    if (event.dataTransfer) {
-      event.dataTransfer.setData('text/plain', String(chamado.id));
-      event.dataTransfer.effectAllowed = 'move';
-    }
-    requestAnimationFrame(() => card.classList.add('is-dragging'));
-  });
-
-  card.addEventListener('dragend', () => {
-    state.draggedId = null;
-    card.classList.remove('is-dragging');
-    document.querySelectorAll('.board-column.is-drag-over').forEach((col) => {
-      col.classList.remove('is-drag-over');
-    });
+  card.addEventListener('pointerdown', (event) => {
+    iniciarArrasteContinuo(event, card, chamado);
   });
 
   const top = document.createElement('div');
@@ -776,13 +769,9 @@ function criarCardKanban(chamado) {
 
   meta.append(solicitanteSpan, dataSpan);
 
-  const doneRow = document.createElement('div');
-  doneRow.className = 'board-card-done-row';
-  doneRow.appendChild(criarCheckboxConcluido(chamado, true));
-
   const footer = document.createElement('div');
   footer.className = 'board-card-footer';
-  footer.appendChild(criarSeletorStatus(chamado));
+  footer.appendChild(criarBotaoConcluir(chamado));
 
   const acoes = document.createElement('div');
   acoes.className = 'row-actions';
@@ -802,7 +791,7 @@ function criarCardKanban(chamado) {
   acoes.append(btnEditar, btnExcluir);
   footer.appendChild(acoes);
 
-  card.append(top, tituloBtn, desc, meta, doneRow, footer);
+  card.append(top, tituloBtn, desc, meta, footer);
   return card;
 }
 
@@ -972,11 +961,10 @@ function renderizarPlanilhaMobile(chamados) {
 
     const controls = document.createElement('div');
     controls.className = 'sheet-mobile-controls';
-    controls.appendChild(criarCheckboxConcluido(chamado, true));
 
     const actions = document.createElement('div');
     actions.className = 'sheet-mobile-actions';
-    actions.appendChild(criarSeletorStatus(chamado));
+    actions.appendChild(criarBotaoConcluir(chamado));
 
     const btnGroup = document.createElement('div');
     btnGroup.className = 'row-actions';
@@ -1032,7 +1020,7 @@ function renderizarPlanilha(chamados) {
   if (!chamados.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 9;
+    td.colSpan = 8;
     td.className = 'empty-cell';
     td.textContent = 'Nenhum chamado de TI encontrado para os filtros selecionados.';
     tr.appendChild(td);
@@ -1048,10 +1036,6 @@ function renderizarPlanilha(chamados) {
     tr.style.setProperty('--row-i', String(Math.min(idx, 8)));
     tr.dataset.id = String(chamado.id);
     if (chamado.status === 'resolvido') tr.classList.add('is-resolved');
-
-    const tdCheck = document.createElement('td');
-    tdCheck.className = 'col-check';
-    tdCheck.appendChild(criarCheckboxConcluido(chamado, false));
 
     const tdId = document.createElement('td');
     tdId.className = 'col-id';
@@ -1082,7 +1066,7 @@ function renderizarPlanilha(chamados) {
     tdPrioridade.appendChild(criarBadgePrioridade(chamado.prioridade));
 
     const tdStatus = document.createElement('td');
-    tdStatus.appendChild(criarSeletorStatus(chamado));
+    tdStatus.appendChild(criarBadgeStatus(chamado.status));
 
     const tdData = document.createElement('td');
     tdData.className = 'col-data';
@@ -1091,6 +1075,8 @@ function renderizarPlanilha(chamados) {
     const tdAcoes = document.createElement('td');
     const acoesWrap = document.createElement('div');
     acoesWrap.className = 'row-actions';
+
+    const btnConcluir = criarBotaoConcluir(chamado);
 
     const btnEditar = document.createElement('button');
     btnEditar.type = 'button';
@@ -1104,11 +1090,10 @@ function renderizarPlanilha(chamados) {
     btnExcluir.textContent = 'Excluir';
     btnExcluir.addEventListener('click', () => abrirModalExclusao(chamado));
 
-    acoesWrap.append(btnEditar, btnExcluir);
+    acoesWrap.append(btnConcluir, btnEditar, btnExcluir);
     tdAcoes.appendChild(acoesWrap);
 
     tr.append(
-      tdCheck,
       tdId,
       tdTitulo,
       tdSolicitante,
@@ -1145,9 +1130,6 @@ function sincronizarBotoesAtivos(animarTrocaView = false) {
   });
 
   const isPlanilha = state.view === 'planilha';
-  if (workspaceContextLabel) {
-    workspaceContextLabel.textContent = isPlanilha ? 'Planilha de Chamados' : 'Quadro Kanban';
-  }
   viewPlanilha.classList.toggle('hidden', !isPlanilha);
   viewQuadro.classList.toggle('hidden', isPlanilha);
   atualizarIndicadorFiltrosAtivos();
@@ -1161,39 +1143,260 @@ function sincronizarBotoesAtivos(animarTrocaView = false) {
 }
 
 /* ==========================================================================
-   Drag and Drop Nativo nas Colunas Kanban (sem flicker)
+   Motor Contínuo de Arraste em 60fps (Click & Hold + Física + Placeholder + Pouso)
    ========================================================================== */
 
-function configurarDragAndDropColunas() {
+let dragSession = null;
+
+function encontrarColunaSobPonteiro(clientX, clientY) {
   const colunas = document.querySelectorAll('.board-column[data-status]');
+  for (const col of colunas) {
+    const r = col.getBoundingClientRect();
+    if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+      return col;
+    }
+  }
+  // Se estiver ligeiramente fora verticalmente mas alinhado horizontalmente a uma coluna
+  for (const col of colunas) {
+    const r = col.getBoundingClientRect();
+    if (clientX >= r.left && clientX <= r.right) {
+      return col;
+    }
+  }
+  return null;
+}
 
-  colunas.forEach((coluna) => {
-    coluna.addEventListener('dragover', (event) => {
-      event.preventDefault();
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = 'move';
-      }
-      coluna.classList.add('is-drag-over');
-    });
+function posicionarPlaceholderNaColuna(coluna, placeholder, clientY) {
+  const lista = coluna.querySelector('.board-col-list');
+  if (!lista) return;
 
-    coluna.addEventListener('dragleave', (event) => {
-      if (!coluna.contains(event.relatedTarget)) {
-        coluna.classList.remove('is-drag-over');
-      }
-    });
+  const statusDestino = coluna.dataset.status;
+  placeholder.dataset.targetStatus = statusDestino;
 
-    coluna.addEventListener('drop', (event) => {
-      event.preventDefault();
-      coluna.classList.remove('is-drag-over');
+  const cards = Array.from(
+    lista.querySelectorAll('.board-card:not(.is-drag-source-hidden)')
+  );
 
-      const idTransferido =
-        event.dataTransfer?.getData('text/plain') || String(state.draggedId || '');
-      const novoStatus = coluna.dataset.status;
+  let inserirAntes = null;
+  for (const outro of cards) {
+    const rect = outro.getBoundingClientRect();
+    if (clientY < rect.top + rect.height / 2) {
+      inserirAntes = outro;
+      break;
+    }
+  }
 
-      if (!idTransferido || !novoStatus) return;
-      alterarStatusComOtimismo(Number(idTransferido), novoStatus);
-    });
+  const jaNoLugar =
+    placeholder.parentElement === lista &&
+    (inserirAntes ? placeholder.nextElementSibling === inserirAntes : lista.lastElementChild === placeholder);
+
+  if (jaNoLugar) return;
+
+  const posicoesAntes = capturarPosicoesKanban();
+  if (inserirAntes) {
+    lista.insertBefore(placeholder, inserirAntes);
+  } else {
+    lista.appendChild(placeholder);
+  }
+
+  // Oculta mensagem vazia enquanto o placeholder ocupa a coluna
+  const vazio = lista.querySelector('.board-empty');
+  if (vazio) vazio.classList.add('hidden');
+
+  animarTransicaoFLIP(posicoesAntes);
+}
+
+function limparDestaquesColunas() {
+  document.querySelectorAll('.board-column.is-drag-over').forEach((col) => {
+    col.classList.remove('is-drag-over');
   });
+  document.querySelectorAll('.board-empty.hidden').forEach((el) => {
+    const lista = el.parentElement;
+    if (lista && !lista.querySelector('.board-card:not(.is-drag-source-hidden), .drag-placeholder')) {
+      el.classList.remove('hidden');
+    }
+  });
+}
+
+function iniciarArrasteContinuo(event, card, chamado) {
+  // Apenas botão principal do mouse/caneta; mantém touch livre para scroll + select/checkbox
+  if (event.button !== 0 || event.pointerType === 'touch') return;
+  if (state.pendingIds.has(Number(chamado.id))) return;
+  if (event.target.closest('button, select, input, label, a, textarea')) return;
+
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const rectInicial = card.getBoundingClientRect();
+  const offsetX = startX - rectInicial.left;
+  const offsetY = startY - rectInicial.top;
+
+  let ativo = false;
+  let floating = null;
+  let placeholder = null;
+  let colunaAtual = card.closest('.board-column');
+  let rafId = null;
+
+  let targetX = rectInicial.left;
+  let targetY = rectInicial.top;
+  let currentX = rectInicial.left;
+  let currentY = rectInicial.top;
+  let lastPointerX = startX;
+  let tiltAlvo = 0;
+  let tiltAtual = 0;
+
+  const ativarArraste = () => {
+    if (ativo) return;
+    ativo = true;
+    state.draggedId = Number(chamado.id);
+
+    placeholder = document.createElement('div');
+    placeholder.className = 'drag-placeholder';
+    placeholder.style.height = `${Math.round(rectInicial.height)}px`;
+    placeholder.dataset.targetStatus = chamado.status;
+
+    card.parentElement.insertBefore(placeholder, card);
+    card.classList.add('is-drag-source-hidden');
+
+    floating = card.cloneNode(true);
+    floating.classList.remove('is-drag-source-hidden', 'is-flipping', 'is-just-landed');
+    floating.classList.add('drag-floating-card');
+    floating.dataset.hoverStatus = chamado.status;
+    floating.style.width = `${Math.round(rectInicial.width)}px`;
+    floating.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) scale(1.03)`;
+    document.body.appendChild(floating);
+    document.body.classList.add('is-card-dragging');
+
+    if (colunaAtual) {
+      colunaAtual.classList.add('is-drag-over');
+    }
+
+    const animarFrame = () => {
+      if (!ativo || !floating) return;
+      const fatorPos = prefersReducedMotion() ? 1 : 0.38;
+      currentX += (targetX - currentX) * fatorPos;
+      currentY += (targetY - currentY) * fatorPos;
+
+      tiltAlvo *= 0.82;
+      tiltAtual += (tiltAlvo - tiltAtual) * 0.24;
+      const angulo = prefersReducedMotion() ? 0 : tiltAtual;
+      const escala = prefersReducedMotion() ? 1 : 1.032;
+
+      floating.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) rotate(${angulo.toFixed(2)}deg) scale(${escala})`;
+      rafId = requestAnimationFrame(animarFrame);
+    };
+
+    rafId = requestAnimationFrame(animarFrame);
+  };
+
+  const onPointerMove = (moveEvent) => {
+    const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+    if (!ativo) {
+      if (dist < 5) return;
+      ativarArraste();
+    }
+
+    const vx = moveEvent.clientX - lastPointerX;
+    lastPointerX = moveEvent.clientX;
+    tiltAlvo = Math.max(-4.2, Math.min(4.2, vx * 0.28));
+
+    targetX = moveEvent.clientX - offsetX;
+    targetY = moveEvent.clientY - offsetY;
+
+    const colunaSob = encontrarColunaSobPonteiro(moveEvent.clientX, moveEvent.clientY);
+    if (colunaSob) {
+      if (colunaSob !== colunaAtual) {
+        if (colunaAtual) colunaAtual.classList.remove('is-drag-over');
+        colunaAtual = colunaSob;
+        colunaAtual.classList.add('is-drag-over');
+        if (floating) floating.dataset.hoverStatus = colunaAtual.dataset.status;
+      }
+      posicionarPlaceholderNaColuna(colunaAtual, placeholder, moveEvent.clientY);
+      limparEmptyStates();
+    }
+  };
+
+  const limparEmptyStates = () => {
+    document.querySelectorAll('.board-col-list').forEach((lista) => {
+      const vazio = lista.querySelector('.board-empty');
+      if (!vazio) return;
+      const temItem = Boolean(
+        lista.querySelector('.board-card:not(.is-drag-source-hidden), .drag-placeholder')
+      );
+      vazio.classList.toggle('hidden', temItem);
+    });
+  };
+
+  const encerrar = (cancelado = false) => {
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerCancel);
+    window.removeEventListener('keydown', onKeyDown);
+    if (rafId) cancelAnimationFrame(rafId);
+    dragSession = null;
+
+    if (!ativo) return;
+    ativo = false;
+    state.draggedId = null;
+    document.body.classList.remove('is-card-dragging');
+
+    const statusDestino =
+      !cancelado && colunaAtual ? colunaAtual.dataset.status : chamado.status;
+
+    const destinoRect = cancelado
+      ? rectInicial
+      : placeholder
+        ? placeholder.getBoundingClientRect()
+        : rectInicial;
+
+    const finalizarDOM = () => {
+      if (floating) floating.remove();
+      if (placeholder) placeholder.remove();
+      card.classList.remove('is-drag-source-hidden');
+      limparDestaquesColunas();
+
+      if (!cancelado && statusDestino && statusDestino !== chamado.status) {
+        alterarStatusComOtimismo(chamado.id, statusDestino, {
+          usarFlip: false,
+          destacarPouso: true,
+        });
+      }
+    };
+
+    if (prefersReducedMotion() || !floating) {
+      finalizarDOM();
+      return;
+    }
+
+    // Pouso contínuo suave até a posição exata do placeholder
+    floating.classList.add('is-landing');
+    floating.style.transform = `translate3d(${destinoRect.left.toFixed(1)}px, ${destinoRect.top.toFixed(1)}px, 0) rotate(0deg) scale(1)`;
+    floating.style.boxShadow = 'var(--shadow-card)';
+
+    let concluido = false;
+    const done = () => {
+      if (concluido) return;
+      concluido = true;
+      finalizarDOM();
+    };
+    floating.addEventListener('transitionend', done, { once: true });
+    setTimeout(done, 260);
+  };
+
+  const onPointerUp = () => encerrar(false);
+  const onPointerCancel = () => encerrar(true);
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') encerrar(true);
+  };
+
+  dragSession = { cancelar: () => encerrar(true) };
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerCancel);
+  window.addEventListener('keydown', onKeyDown);
+}
+
+function configurarDragAndDropColunas() {
+  // O motor contínuo de arraste usa Pointer Events diretamente nos cards e colunas
 }
 
 /* ==========================================================================
@@ -1231,14 +1434,9 @@ async function atualizarPainel(comSkeleton = false) {
     state.chamados = chamados;
     atualizarMetricas(resumo);
     renderizarTodasVisualizacoes();
-
-    apiStatusEl.textContent = 'API online';
-    apiStatusEl.className = 'api-dot-pill online';
   } catch (err) {
     state.initialLoadDone = true;
     renderizarTodasVisualizacoes();
-    apiStatusEl.textContent = 'API offline';
-    apiStatusEl.className = 'api-dot-pill offline';
     mostrarToast(`Falha ao comunicar com a API: ${err.message}`, 'error');
   }
 }
@@ -1462,7 +1660,8 @@ async function importarCSVArquivo(arquivo) {
       }
 
       try {
-        await NexusAPI.criarChamado({
+        marcarMutacaoLocal('novo');
+        const criadoCsv = await NexusAPI.criarChamado({
           titulo,
           descricao,
           solicitante,
@@ -1470,6 +1669,7 @@ async function importarCSVArquivo(arquivo) {
           prioridade,
           status,
         });
+        if (criadoCsv?.id) marcarMutacaoLocal(criadoCsv.id);
         importados += 1;
       } catch (_err) {
         ignorados += 1;
@@ -1607,11 +1807,13 @@ formChamado.addEventListener('submit', async (event) => {
   }
 
   try {
+    marcarMutacaoLocal(id || 'novo');
     if (id) {
       await NexusAPI.atualizarChamado(id, payload);
       mostrarToast(`Chamado #${id} atualizado com sucesso.`, 'success');
     } else {
-      await NexusAPI.criarChamado(payload);
+      const criado = await NexusAPI.criarChamado(payload);
+      if (criado?.id) marcarMutacaoLocal(criado.id);
       mostrarToast('Chamado de TI registrado com sucesso.', 'success');
     }
     fecharModal('modal-chamado');
@@ -1627,6 +1829,7 @@ btnConfirmarExcluir.addEventListener('click', async () => {
   btnConfirmarExcluir.disabled = true;
 
   try {
+    marcarMutacaoLocal(id);
     await NexusAPI.excluirChamado(id);
     fecharModal('modal-excluir');
     await animarRemocaoElementos(id);
@@ -1657,8 +1860,100 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+/* ==========================================================================
+   Sincronização em Tempo Real (SSE) com o Portal do Solicitante
+   ========================================================================== */
+
+const mutacoesLocais = new Map();
+let refreshTempoRealTimer = null;
+
+function marcarMutacaoLocal(chave) {
+  mutacoesLocais.set(String(chave), Date.now());
+}
+
+function foiMutacaoLocalRecente(id) {
+  const agora = Date.now();
+  for (const [k, ts] of mutacoesLocais.entries()) {
+    if (agora - ts > 3500) mutacoesLocais.delete(k);
+  }
+  if (mutacoesLocais.has(String(id))) return true;
+  if (mutacoesLocais.has('novo') && agora - mutacoesLocais.get('novo') < 2500) return true;
+  return false;
+}
+
+function agendarSincronizacaoTempoReal(destaqueNovoId = null) {
+  clearTimeout(refreshTempoRealTimer);
+  refreshTempoRealTimer = setTimeout(async () => {
+    if (state.draggedId !== null) {
+      agendarSincronizacaoTempoReal(destaqueNovoId);
+      return;
+    }
+    await atualizarPainel(false);
+    if (destaqueNovoId) {
+      const novoCard = document.querySelector(`.board-card[data-id="${destaqueNovoId}"]`);
+      if (novoCard) {
+        novoCard.classList.add('is-live-arrival');
+        setTimeout(() => novoCard.classList.remove('is-live-arrival'), 2200);
+      }
+    }
+  }, 140);
+}
+
+function conectarTempoRealEquipe() {
+  if (typeof window.EventSource !== 'function') return;
+  let sseReconectando = false;
+
+  const sse = new EventSource('/api/chamados/eventos');
+
+  sse.addEventListener('conectado', () => {
+    if (sseReconectando) {
+      sseReconectando = false;
+      agendarSincronizacaoTempoReal();
+    }
+  });
+
+  sse.addEventListener('chamado:criado', (event) => {
+    try {
+      const novo = JSON.parse(event.data);
+      if (foiMutacaoLocalRecente(novo.id)) return;
+      const resumoTitulo = String(novo.titulo || '').slice(0, 56);
+      mostrarToast(`Novo chamado recebido (#${novo.id}): ${resumoTitulo}`, 'success');
+      agendarSincronizacaoTempoReal(novo.id);
+    } catch (_err) {
+      // Ignora payload malformado
+    }
+  });
+
+  sse.addEventListener('chamado:atualizado', (event) => {
+    try {
+      const atualizado = JSON.parse(event.data);
+      if (state.pendingIds.has(Number(atualizado.id)) || foiMutacaoLocalRecente(atualizado.id)) {
+        return;
+      }
+      agendarSincronizacaoTempoReal();
+    } catch (_err) {
+      // Ignora
+    }
+  });
+
+  sse.addEventListener('chamado:excluido', (event) => {
+    try {
+      const removido = JSON.parse(event.data);
+      if (foiMutacaoLocalRecente(removido.id)) return;
+      agendarSincronizacaoTempoReal();
+    } catch (_err) {
+      // Ignora
+    }
+  });
+
+  sse.onerror = () => {
+    sseReconectando = true;
+  };
+}
+
 configurarTema();
 configurarMenuLateral();
 configurarSpotlightVidro();
 configurarDragAndDropColunas();
 atualizarPainel();
+conectarTempoRealEquipe();

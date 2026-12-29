@@ -11,6 +11,7 @@ if (fs.existsSync(ENV_FILE) && typeof process.loadEnvFile === 'function') {
 
 const { inicializarBanco } = require('./database/database');
 const chamadosRoutes = require('./routes/chamados.routes');
+const portalRoutes = require('./routes/portal.routes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -33,9 +34,31 @@ function timingSafeCompare(a, b) {
 // HTTP Basic Auth opcional (ativado somente quando APP_USER e APP_PASS estiverem definidos)
 const APP_USER = process.env.APP_USER || '';
 const APP_PASS = process.env.APP_PASS || '';
+const PUBLIC_PORTAL = process.env.PUBLIC_PORTAL === 'true';
+
+function isRotaPublicaPortal(req) {
+  if (!PUBLIC_PORTAL) return false;
+  const p = req.path || '';
+  if (p === '/portal' || p === '/portal/' || p === '/portal.html') return true;
+  if (p.startsWith('/api/portal/')) return true;
+  if (
+    p === '/css/styles.css' ||
+    p === '/css/portal.css' ||
+    p === '/js/theme-init.js' ||
+    p === '/js/portal.js' ||
+    p.startsWith('/assets/')
+  ) {
+    return true;
+  }
+  return false;
+}
 
 if (APP_USER && APP_PASS) {
   app.use((req, res, next) => {
+    if (isRotaPublicaPortal(req)) {
+      return next();
+    }
+
     const authHeader = req.headers.authorization || '';
     if (!authHeader.startsWith('Basic ')) {
       res.set('WWW-Authenticate', 'Basic realm="Nexus Desk"');
@@ -89,9 +112,15 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/chamados', chamadosRoutes);
+app.use('/api/portal', portalRoutes);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada.' });
+});
+
+// Rota dedicada do Portal do Solicitante (cliente)
+app.get(['/portal', '/portal/'], (_req, res) => {
+  res.sendFile(path.join(FRONTEND_DIR, 'portal.html'));
 });
 
 // Arquivos estáticos do frontend servidos após /api e antes do handler de erro 500

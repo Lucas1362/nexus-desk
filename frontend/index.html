@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nexus Desk – Quadro de Suporte &amp; Tasks de TI</title>
+  <title>Nexus Desk</title>
   <link id="app-favicon" rel="icon" type="image/png" href="./assets/favicon-light.png">
   <link id="app-apple-icon" rel="apple-touch-icon" href="./assets/favicon-light.png">
   <script src="./js/theme-init.js"></script>
@@ -22,7 +22,6 @@
           </div>
           <div class="brand-text">
             <strong class="brand-title">Nexus Desk</strong>
-            <span class="brand-sub">Suporte &amp; Tasks de TI</span>
           </div>
         </div>
 
@@ -159,6 +158,15 @@
             </svg>
             <span class="sidebar-label">Atualizar</span>
           </button>
+
+          <a href="/portal" target="_blank" rel="noopener noreferrer" id="link-portal-cliente" class="sidebar-btn" title="Abrir Portal do Solicitante (link para clientes)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-label">Portal do Cliente</span>
+          </a>
         </div>
       </div>
 
@@ -213,8 +221,6 @@
           </button>
 
           <h1 class="workspace-title">Nexus Desk</h1>
-          <span class="workspace-divider" aria-hidden="true">/</span>
-          <span class="workspace-context" id="workspace-context-label">Quadro Kanban</span>
 
           <button type="button" id="active-filter-pill" class="active-filter-pill hidden" title="Abrir filtros no menu lateral">
             <span id="active-filter-text">Filtros ativos</span>
@@ -226,7 +232,6 @@
             <button type="button" class="view-pill active" data-view="quadro">Kanban</button>
             <button type="button" class="view-pill" data-view="planilha">Planilha</button>
           </div>
-          <span class="api-dot-pill" id="api-status" aria-live="polite" title="Status da conexão com a API">Conectando...</span>
         </div>
       </header>
 
@@ -287,7 +292,6 @@
             <table class="sheet-table">
               <thead>
                 <tr>
-                  <th class="col-check">Concluído</th>
                   <th class="col-id">#ID</th>
                   <th class="col-titulo">Chamado / Task de TI</th>
                   <th class="col-solicitante">Solicitante</th>

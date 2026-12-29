@@ -9,7 +9,8 @@
           : 'light';
     document.documentElement.setAttribute('data-theme', theme);
 
-    var iconPath = theme === 'dark' ? './assets/favicon-dark.png' : './assets/favicon-light.png';
+    var assetPrefix = window.location.protocol === 'file:' ? './assets/' : '/assets/';
+    var iconPath = theme === 'dark' ? assetPrefix + 'favicon-dark.png' : assetPrefix + 'favicon-light.png';
     var fav = document.getElementById('app-favicon');
     var apple = document.getElementById('app-apple-icon');
     if (fav) fav.href = iconPath;

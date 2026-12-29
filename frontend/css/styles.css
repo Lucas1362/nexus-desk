@@ -290,6 +290,12 @@ body.is-sidebar-resizing {
   user-select: none;
 }
 
+body.is-card-dragging,
+body.is-card-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, Arial, sans-serif;
   background-color: var(--page-bg);
@@ -424,10 +430,21 @@ body::before {
 
 @keyframes cardLandGlow {
   0% {
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.34), var(--shadow-hover);
+    box-shadow: 0 0 0 2px var(--land-glow-color, rgba(59, 130, 246, 0.38)), var(--shadow-hover);
   }
   100% {
     box-shadow: var(--shadow-card);
+  }
+}
+
+@keyframes placeholderEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -1590,36 +1607,78 @@ select option {
   cursor: not-allowed;
 }
 
-/* Select de Status Acessível */
-.status-select {
-  padding: 0.34rem 2rem 0.34rem 0.62rem;
-  font-size: 0.79rem;
-  font-weight: 600;
+/* Botão Verde Limpo: Concluir / Concluído + Pílula de Status */
+.btn-concluir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+  padding: 0.34rem 0.72rem;
   border-radius: 7px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
-  width: auto;
-  min-width: 132px;
-  background-position: right 0.58rem center;
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+  transition:
+    background-color 160ms var(--ease-snappy),
+    color 160ms var(--ease-snappy),
+    border-color 160ms var(--ease-snappy),
+    transform 140ms var(--ease-snappy);
 }
 
-.status-select:disabled {
+.btn-concluir:hover:not(:disabled) {
+  background-color: var(--accent-green);
+  color: #ffffff;
+  border-color: var(--accent-green);
+}
+
+.btn-concluir:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-concluir.is-done {
+  background-color: var(--accent-green);
+  color: #ffffff;
+  border-color: var(--accent-green);
+}
+
+.btn-concluir.is-done:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.btn-concluir:disabled {
   opacity: 0.55;
   cursor: wait;
 }
 
-.status-select.status-aberto {
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-pill-aberto {
   background-color: var(--info-bg);
   color: var(--info-text);
   border-color: var(--info-border);
 }
 
-.status-select.status-em_andamento {
+.status-pill-em_andamento {
   background-color: var(--warn-bg);
   color: var(--warn-text);
   border-color: var(--warn-border);
 }
 
-.status-select.status-resolvido {
+.status-pill-resolvido {
   background-color: var(--success-bg);
   color: var(--success-text);
   border-color: var(--success-border);
@@ -1662,22 +1721,25 @@ select option {
     transform 200ms var(--ease-out);
 }
 
-/* Destaque tracejado na cor da coluna + leve elevação durante drag-over */
+/* Destaque contínuo na cor da coluna + brilho vítreo durante passagem do card */
 .board-column.column-aberto.is-drag-over {
   background-color: var(--drag-blue-bg);
-  border: 1.5px dashed var(--accent-blue);
+  border: 1.5px solid var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12), var(--shadow-hover);
   transform: translateY(-2px);
 }
 
 .board-column.column-em_andamento.is-drag-over {
   background-color: var(--drag-amber-bg);
-  border: 1.5px dashed var(--accent-amber);
+  border: 1.5px solid var(--accent-amber);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.12), var(--shadow-hover);
   transform: translateY(-2px);
 }
 
 .board-column.column-resolvido.is-drag-over {
   background-color: var(--drag-green-bg);
-  border: 1.5px dashed var(--accent-green);
+  border: 1.5px solid var(--accent-green);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12), var(--shadow-hover);
   transform: translateY(-2px);
 }
 
@@ -1749,6 +1811,72 @@ select option {
   box-shadow: var(--shadow-drag);
 }
 
+.board-card.is-drag-source-hidden {
+  display: none !important;
+}
+
+/* Placeholder vítreo animado que abre espaço continuamente na coluna destino */
+.drag-placeholder {
+  border-radius: var(--radius-inner);
+  border: 1.5px dashed var(--accent-blue);
+  background-color: var(--info-bg);
+  opacity: 0.85;
+  animation: placeholderEnter 180ms var(--ease-out) both;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  pointer-events: none;
+}
+
+.drag-placeholder[data-target-status="aberto"] {
+  border-color: var(--accent-blue);
+  background-color: var(--drag-blue-bg);
+}
+
+.drag-placeholder[data-target-status="em_andamento"] {
+  border-color: var(--accent-amber);
+  background-color: var(--drag-amber-bg);
+}
+
+.drag-placeholder[data-target-status="resolvido"] {
+  border-color: var(--accent-green);
+  background-color: var(--drag-green-bg);
+}
+
+/* Card Flutuante Contínuo em 60fps (elevação + inclinação física + borda de status) */
+.drag-floating-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 300;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+  animation: none !important;
+  box-shadow: var(--shadow-drag), 0 0 0 1px var(--glass-border-strong);
+  background-color: var(--card-surface-hover);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  transition: border-left-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.drag-floating-card[data-hover-status="aberto"] {
+  border-left: 4px solid var(--accent-blue);
+}
+
+.drag-floating-card[data-hover-status="em_andamento"] {
+  border-left: 4px solid var(--accent-amber);
+}
+
+.drag-floating-card[data-hover-status="resolvido"] {
+  border-left: 4px solid var(--accent-green);
+}
+
+.drag-floating-card.is-landing {
+  transition:
+    transform 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    opacity 240ms var(--ease-out);
+}
+
 .board-card.is-removing {
   animation: cardRemove 210ms var(--ease-snappy) forwards;
   pointer-events: none;
@@ -1760,7 +1888,19 @@ select option {
 }
 
 .board-card.is-just-landed {
-  animation: cardLandGlow 420ms var(--ease-out) both;
+  animation: cardLandGlow 460ms var(--ease-out) both;
+}
+
+.board-card[data-status="aberto"].is-just-landed {
+  --land-glow-color: rgba(59, 130, 246, 0.42);
+}
+
+.board-card[data-status="em_andamento"].is-just-landed {
+  --land-glow-color: rgba(245, 158, 11, 0.42);
+}
+
+.board-card[data-status="resolvido"].is-just-landed {
+  --land-glow-color: rgba(34, 197, 94, 0.44);
 }
 
 .board-card.is-resolved {
@@ -2207,15 +2347,14 @@ select option {
   animation: cardRemove 210ms var(--ease-snappy) forwards;
 }
 
-.col-check { width: 84px; text-align: center; }
-.col-id { width: 60px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.col-id { width: 58px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .col-titulo { min-width: 220px; }
 .col-solicitante { min-width: 130px; }
 .col-categoria { min-width: 145px; }
 .col-prioridade { width: 100px; }
-.col-status { width: 148px; }
+.col-status { width: 128px; }
 .col-data { width: 130px; white-space: nowrap; color: var(--muted); font-size: 0.79rem; font-variant-numeric: tabular-nums; }
-.col-acoes { width: 126px; white-space: nowrap; }
+.col-acoes { width: 228px; white-space: nowrap; }
 
 .task-desc-preview {
   display: block;
@@ -2565,7 +2704,7 @@ select option {
 
   .btn,
   .btn-sm,
-  .status-select,
+  .btn-concluir,
   .view-pill,
   .tab-btn {
     min-height: 42px;
@@ -2586,6 +2725,29 @@ select option {
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+a.sidebar-btn {
+  text-decoration: none;
+}
+
+.board-card.is-live-arrival {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 3px var(--info-bg),
+    var(--shadow-hover);
+  animation: liveCardArrival 520ms var(--ease-out) both;
+}
+
+@keyframes liveCardArrival {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 

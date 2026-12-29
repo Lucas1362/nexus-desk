@@ -1,7 +1,13 @@
 const { all, get, run } = require('../database/database');
+const { emitirEventoChamado } = require('../utils/realtime');
 
 const PRIORIDADES_VALIDAS = ['baixa', 'media', 'alta'];
 const STATUS_VALIDOS = ['aberto', 'em_andamento', 'resolvido'];
+
+const LIMITE_TITULO = 160;
+const LIMITE_SOLICITANTE = 120;
+const LIMITE_CATEGORIA = 80;
+const LIMITE_DESCRICAO = 2500;
 
 async function listarChamados(req, res, next) {
   try {
@@ -116,6 +122,7 @@ async function criarChamado(req, res, next) {
     );
 
     const novoChamado = await get('SELECT * FROM chamados WHERE id = ?', [resultado.id]);
+    emitirEventoChamado('chamado:criado', novoChamado);
     res.status(201).json(novoChamado);
   } catch (err) {
     next(err);
@@ -160,6 +167,7 @@ async function atualizarChamado(req, res, next) {
     );
 
     const atualizado = await get('SELECT * FROM chamados WHERE id = ?', [id]);
+    emitirEventoChamado('chamado:atualizado', atualizado);
     res.status(200).json(atualizado);
   } catch (err) {
     next(err);
@@ -186,6 +194,7 @@ async function atualizarStatusChamado(req, res, next) {
     );
 
     const atualizado = await get('SELECT * FROM chamados WHERE id = ?', [id]);
+    emitirEventoChamado('chamado:atualizado', atualizado);
     res.status(200).json(atualizado);
   } catch (err) {
     next(err);
@@ -201,7 +210,104 @@ async function excluirChamado(req, res, next) {
       return res.status(404).json({ erro: 'Chamado não encontrado.' });
     }
 
+    emitirEventoChamado('chamado:excluido', { id: Number(id) });
     res.status(200).json({ mensagem: 'Chamado excluído com sucesso.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function formatarChamadoPortal(chamado) {
+  if (!chamado) return null;
+  return {
+    id: chamado.id,
+    titulo: chamado.titulo,
+    descricao: chamado.descricao,
+    solicitante: chamado.solicitante,
+    categoria: chamado.categoria,
+    prioridade: chamado.prioridade,
+    status: chamado.status,
+    criado_em: chamado.criado_em,
+    atualizado_em: chamado.atualizado_em,
+  };
+}
+
+async function criarChamadoPortal(req, res, next) {
+  try {
+    const { titulo, descricao, solicitante, categoria, prioridade = 'media' } = req.body || {};
+
+    if (!titulo?.trim() || !descricao?.trim() || !solicitante?.trim() || !categoria?.trim()) {
+      return res.status(400).json({
+        erro: 'Preencha nome/setor, categoria, título e descrição do problema.',
+      });
+    }
+
+    if (
+      titulo.trim().length > LIMITE_TITULO ||
+      solicitante.trim().length > LIMITE_SOLICITANTE ||
+      categoria.trim().length > LIMITE_CATEGORIA ||
+      descricao.trim().length > LIMITE_DESCRICAO
+    ) {
+      return res.status(400).json({
+        erro: 'Um ou mais campos excederam o tamanho máximo permitido.',
+      });
+    }
+
+    if (!PRIORIDADES_VALIDAS.includes(prioridade)) {
+      return res.status(400).json({ erro: 'Prioridade deve ser baixa, media ou alta.' });
+    }
+
+    // Chamados vindos do Portal do Solicitante sempre entram na fila como "aberto"
+    const resultado = await run(
+      `INSERT INTO chamados (titulo, descricao, solicitante, categoria, prioridade, status)
+       VALUES (?, ?, ?, ?, ?, 'aberto')`,
+      [titulo.trim(), descricao.trim(), solicitante.trim(), categoria.trim(), prioridade]
+    );
+
+    const novoChamado = await get('SELECT * FROM chamados WHERE id = ?', [resultado.id]);
+    emitirEventoChamado('chamado:criado', novoChamado);
+    res.status(201).json(formatarChamadoPortal(novoChamado));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function buscarChamadoPortalPorId(req, res, next) {
+  try {
+    const idNum = Number(req.params.id);
+    if (!Number.isInteger(idNum) || idNum <= 0) {
+      return res.status(400).json({ erro: 'Número de protocolo inválido.' });
+    }
+
+    const chamado = await get('SELECT * FROM chamados WHERE id = ?', [idNum]);
+    if (!chamado) {
+      return res.status(404).json({ erro: 'Protocolo não encontrado.' });
+    }
+
+    res.status(200).json(formatarChamadoPortal(chamado));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function consultarChamadosPortal(req, res, next) {
+  try {
+    const solicitante = String(req.query.solicitante || '').trim();
+    if (solicitante.length < 2) {
+      return res.status(400).json({
+        erro: 'Informe pelo menos 2 caracteres do nome ou setor para consultar seus chamados.',
+      });
+    }
+
+    const chamados = await all(
+      `SELECT * FROM chamados
+       WHERE solicitante LIKE ?
+       ORDER BY criado_em DESC, id DESC
+       LIMIT 25`,
+      [`%${solicitante}%`]
+    );
+
+    res.status(200).json(chamados.map(formatarChamadoPortal));
   } catch (err) {
     next(err);
   }
@@ -215,4 +321,7 @@ module.exports = {
   atualizarChamado,
   atualizarStatusChamado,
   excluirChamado,
+  criarChamadoPortal,
+  buscarChamadoPortalPorId,
+  consultarChamadosPortal,
 };

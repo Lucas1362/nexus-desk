@@ -1,0 +1,1051 @@
+/* ==========================================================================
+   Nexus Desk – Portal do Solicitante (Light Glass & Dark Glass)
+   ========================================================================== */
+
+.portal-body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.portal-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabeçalho Fixo em Vidro */
+.portal-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--glass-bg-strong);
+  background-image: var(--glass-sheen);
+  border-bottom: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .portal-topbar,
+  .portal-card,
+  .track-card {
+    background: var(--card-surface-hover);
+  }
+}
+
+.portal-topbar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.portal-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.portal-brand-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.portal-brand-title {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.portal-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--info-text);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Navegação Segmentada do Portal */
+.portal-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+}
+
+.portal-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--ease-snappy),
+    color 180ms var(--ease-snappy),
+    border-color 180ms var(--ease-snappy),
+    box-shadow 180ms var(--ease-snappy),
+    transform 120ms var(--ease-snappy);
+}
+
+.portal-nav-pill:hover {
+  color: var(--text);
+}
+
+.portal-nav-pill:active {
+  transform: scale(0.97);
+}
+
+.portal-nav-pill.active {
+  background: var(--card-surface-hover);
+  color: var(--text);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-card);
+}
+
+.portal-nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.portal-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.portal-theme-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Troca de ícone sol/lua conforme tema */
+.portal-theme-btn .icon-sun {
+  display: none;
+}
+
+.portal-theme-btn .icon-moon {
+  display: block;
+}
+
+[data-theme="dark"] .portal-theme-btn .icon-sun {
+  display: block;
+}
+
+[data-theme="dark"] .portal-theme-btn .icon-moon {
+  display: none;
+}
+
+/* Área Principal Centralizada */
+.portal-main {
+  width: 100%;
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 28px 20px 56px;
+  flex: 1 0 auto;
+}
+
+.portal-panel {
+  animation: portalFadeIn 260ms var(--ease-out) both;
+}
+
+@keyframes portalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.portal-hero {
+  margin-bottom: 20px;
+}
+
+.portal-hero h1 {
+  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+
+.portal-hero p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  max-width: 660px;
+}
+
+.portal-hero-track {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+/* Indicador Ao Vivo (SSE) */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-card);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.5);
+  animation: livePulse 2.2s ease-out infinite;
+}
+
+.live-pill.is-reconnecting .live-dot {
+  background: var(--accent-amber);
+  animation: none;
+}
+
+@keyframes livePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+/* Superfície Principal de Vidro */
+.portal-card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px;
+  border-radius: var(--radius-outer);
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.portal-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spotlight-color),
+    var(--spotlight-tint) 36%,
+    transparent 68%
+  );
+  transition: opacity 240ms var(--ease-out);
+}
+
+.portal-card:hover::before {
+  opacity: 0.72;
+}
+
+.portal-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Blocos de Etapa */
+.portal-step {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.portal-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info-border);
+  margin-top: 1px;
+}
+
+.portal-step-head h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 2px;
+  letter-spacing: -0.01em;
+}
+
+.portal-step-head p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.portal-divider {
+  border: none;
+  border-top: 1px solid var(--hairline);
+  margin: 22px 0;
+}
+
+.portal-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.portal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.portal-field label,
+.field-label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.char-counter {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cartões Clicáveis de Categoria */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.category-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 13px 14px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--hairline);
+  background: var(--card-surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 180ms var(--ease-snappy),
+    border-color 180ms var(--ease-snappy),
+    background-color 180ms var(--ease-snappy),
+    box-shadow 180ms var(--ease-snappy);
+}
+
+.category-card:hover {
+  background: var(--card-surface-hover);
+  border-color: var(--glass-border-strong);
+  transform: translateY(-2px);
+}
+
+.category-card:active {
+  transform: scale(0.98);
+}
+
+.category-card.is-selected {
+  border-color: var(--primary);
+  background: var(--card-surface-hover);
+  box-shadow:
+    0 0 0 2px var(--info-bg),
+    var(--shadow-hover);
+}
+
+.category-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--subtle-surface);
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+  transition: background-color 180ms var(--ease-snappy), color 180ms var(--ease-snappy);
+}
+
+.category-card.is-selected .category-icon {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.category-card strong {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text);
+  line-height: 1.25;
+}
+
+.category-card span:last-child {
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* Seletor Visual de Urgência */
+.priority-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.priority-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--radius-inner);
+  border: 1px solid var(--hairline);
+  background: var(--card-surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-snappy),
+    border-color 160ms var(--ease-snappy),
+    background-color 160ms var(--ease-snappy),
+    box-shadow 160ms var(--ease-snappy);
+}
+
+.priority-option:hover {
+  background: var(--card-surface-hover);
+}
+
+.priority-option:active {
+  transform: scale(0.98);
+}
+
+.priority-option strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.priority-option span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.priority-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 10px;
+}
+
+.priority-opt-baixa .priority-dot {
+  background: var(--accent-green);
+}
+
+.priority-opt-media .priority-dot {
+  background: var(--accent-amber);
+}
+
+.priority-opt-alta .priority-dot {
+  background: var(--danger);
+}
+
+.priority-opt-baixa.is-selected {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.priority-opt-media.is-selected {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+}
+
+.priority-opt-alta.is-selected {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+/* Rodapé do Formulário */
+.portal-form-footer {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.portal-form-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.portal-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  font-size: 0.9rem;
+}
+
+/* Comprovante de Protocolo */
+.receipt-card {
+  text-align: center;
+  padding: 34px 28px;
+  animation: portalFadeIn 280ms var(--ease-out) both;
+}
+
+.receipt-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.receipt-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.receipt-sub {
+  margin: 0 auto 20px;
+  max-width: 490px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.receipt-protocol-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: var(--radius-inner);
+  background: var(--card-surface);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 22px;
+}
+
+.receipt-protocol-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.receipt-protocol-num {
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.receipt-summary {
+  max-width: 560px;
+  margin: 0 auto 24px;
+  padding: 14px 16px;
+  border-radius: var(--radius-inner);
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+  text-align: left;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.receipt-item-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.receipt-item-value {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.receipt-item-full {
+  grid-column: 1 / -1;
+}
+
+.receipt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Aba Acompanhar: Busca e Protocolos Recentes */
+.track-search-card {
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.track-search-form {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.track-search-input-wrap {
+  flex: 1 1 auto;
+}
+
+.track-search-input-wrap input[type="search"] {
+  width: 100%;
+  padding-left: 38px;
+}
+
+.recent-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.recent-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--card-surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-snappy), border-color 160ms var(--ease-snappy), transform 120ms var(--ease-snappy);
+}
+
+.recent-chip:hover {
+  background: var(--card-surface-hover);
+  border-color: var(--primary);
+}
+
+.recent-chip:active {
+  transform: scale(0.96);
+}
+
+.recent-chip-id {
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lista de Cards de Acompanhamento */
+.tracking-results {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.track-empty {
+  padding: 36px 22px;
+  text-align: center;
+  border-radius: var(--radius-outer);
+  background: var(--glass-bg);
+  border: 1px dashed var(--glass-border-strong);
+  color: var(--text-secondary);
+}
+
+.track-empty strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.track-empty p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.track-card {
+  position: relative;
+  padding: 20px 22px;
+  border-radius: var(--radius-outer);
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  animation: portalFadeIn 240ms var(--ease-out) both;
+  transition: border-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+
+.track-card.is-live-updated {
+  border-color: var(--primary);
+  box-shadow:
+    0 0 0 3px var(--info-bg),
+    var(--shadow-hover);
+}
+
+.track-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.track-card-id-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.track-protocol-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.track-cat-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.track-card-title {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* Linha do Tempo Visual (3 Etapas) */
+.status-stepper {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-inner);
+  background: var(--card-surface);
+  border: 1px solid var(--hairline);
+}
+
+.stepper-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.stepper-step::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -50%;
+  right: 50%;
+  height: 2px;
+  background: var(--hairline);
+  z-index: 0;
+  transition: background-color 280ms var(--ease-out);
+}
+
+.stepper-step:first-child::before {
+  display: none;
+}
+
+.stepper-step.is-done::before,
+.stepper-step.is-current::before {
+  background: var(--primary);
+}
+
+.stepper-step.step-resolvido.is-current::before {
+  background: var(--accent-green);
+}
+
+.stepper-node {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--subtle-surface);
+  color: var(--muted);
+  border: 2px solid var(--hairline);
+  transition:
+    background-color 240ms var(--ease-out),
+    border-color 240ms var(--ease-out),
+    color 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out),
+    transform 240ms var(--ease-out);
+}
+
+.stepper-step.is-done .stepper-node {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.stepper-step.is-current .stepper-node {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px var(--info-bg);
+  transform: scale(1.06);
+}
+
+.stepper-step.step-em_andamento.is-current .stepper-node {
+  background: var(--accent-amber);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 4px var(--warn-bg);
+}
+
+.stepper-step.step-resolvido.is-current .stepper-node {
+  background: var(--accent-green);
+  border-color: var(--accent-green);
+  box-shadow: 0 0 0 4px var(--success-bg);
+}
+
+.stepper-label {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.stepper-step.is-done .stepper-label,
+.stepper-step.is-current .stepper-label {
+  color: var(--text);
+}
+
+.stepper-desc {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+/* Descrição e Metadados do Card */
+.track-card-desc {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.track-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Skeleton Loader para Consulta */
+.track-skeleton {
+  padding: 22px;
+  border-radius: var(--radius-outer);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Responsividade */
+@media (max-width: 760px) {
+  .portal-topbar-inner {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .portal-nav {
+    order: 3;
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .portal-nav-pill {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .portal-main {
+    padding: 20px 14px 44px;
+  }
+
+  .portal-card {
+    padding: 18px;
+  }
+
+  .portal-grid-2,
+  .category-grid,
+  .priority-grid,
+  .receipt-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-form-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .portal-submit-btn {
+    width: 100%;
+  }
+
+  .track-search-form {
+    flex-direction: column;
+  }
+
+  .stepper-desc {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-panel,
+  .receipt-card,
+  .track-card,
+  .live-dot {
+    animation: none !important;
+  }
+}

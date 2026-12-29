@@ -4,14 +4,17 @@ const { conectarEventosPortal } = require('../utils/realtime');
 
 const router = express.Router();
 
-// Stream SSE seguro (apenas metadados de status/ID) para acompanhamento ao vivo no Portal
+// Stream SSE seguro para o cliente autenticado acompanhar seus protocolos ao vivo
 router.get('/eventos', conectarEventosPortal);
 
-// Consulta restrita ao cliente (por nome do solicitante ou por protocolo #ID)
+// Lista automática dos chamados do cliente autenticado
+router.get('/meus-chamados', chamadosController.listarMeusChamadosPortal);
+
+// Consulta restrita aos chamados do cliente autenticado (por protocolo #ID ou termo)
 router.get('/chamados', chamadosController.consultarChamadosPortal);
 router.get('/chamados/:id', chamadosController.buscarChamadoPortalPorId);
 
-// Abertura de novo chamado pelo cliente (força status inicial "aberto")
+// Abertura de novo chamado vinculada ao usuário autenticado (força status inicial "aberto")
 router.post('/chamados', chamadosController.criarChamadoPortal);
 
 module.exports = router;

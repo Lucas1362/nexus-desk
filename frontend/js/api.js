@@ -6,6 +6,13 @@ async function request(endpoint, options = {}) {
     ...options,
   });
 
+  if (response.status === 401) {
+    if (window.location.pathname !== '/suporte/login') {
+      window.location.replace('/suporte/login');
+    }
+    throw new Error('Sessão expirada. Faça login novamente.');
+  }
+
   if (response.status === 204) return null;
 
   const data = await response.json().catch(() => ({}));

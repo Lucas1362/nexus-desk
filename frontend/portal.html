@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nexus Desk — Portal do Solicitante</title>
+  <title>Nexus Desk - Solicitante</title>
   <link id="app-favicon" rel="icon" type="image/png" href="/assets/favicon-light.png">
   <link id="app-apple-icon" rel="apple-touch-icon" href="/assets/favicon-light.png">
   <script src="/js/theme-init.js"></script>
@@ -12,7 +12,7 @@
 </head>
 <body class="portal-body">
   <div class="portal-shell">
-    <!-- Cabeçalho Limpo e Corporativo -->
+    <!-- Cabeçalho Minimalista em Vidro -->
     <header class="portal-topbar">
       <div class="portal-topbar-inner">
         <div class="portal-brand">
@@ -21,29 +21,22 @@
           </div>
           <div class="portal-brand-text">
             <strong class="portal-brand-title">Nexus Desk</strong>
-            <span class="portal-badge">Portal do Solicitante</span>
+            <span class="portal-badge">Atendimento</span>
           </div>
         </div>
 
         <nav class="portal-nav" role="tablist" aria-label="Modo do portal">
           <button type="button" id="tab-abrir" class="portal-nav-pill active" role="tab" aria-selected="true" aria-controls="panel-abrir" data-portal-tab="abrir">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
             <span>Abrir Chamado</span>
           </button>
           <button type="button" id="tab-acompanhar" class="portal-nav-pill" role="tab" aria-selected="false" aria-controls="panel-acompanhar" data-portal-tab="acompanhar">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </svg>
             <span>Acompanhar</span>
             <span id="recent-count-pill" class="portal-nav-count hidden">0</span>
           </button>
         </nav>
 
         <div class="portal-topbar-actions">
+          <span id="portal-user-chip" class="portal-user-chip hidden" title="Conta conectada"></span>
           <button type="button" id="btn-theme-toggle" class="btn btn-icon portal-theme-btn" aria-label="Alternar para tema escuro" aria-pressed="false" title="Alternar tema claro/escuro">
             <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
@@ -60,28 +53,188 @@
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
             </svg>
           </button>
+          <button type="button" id="btn-portal-logout" class="btn btn-icon portal-logout-btn" aria-label="Sair da conta" title="Sair">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
         </div>
       </div>
     </header>
 
     <main class="portal-main">
-      <!-- ABA 1: ABRIR NOVO CHAMADO -->
+      <!-- ABA 1: ABRIR NOVO CHAMADO (Fluxo Guiado e Limpo em 3 Passos) -->
       <section id="panel-abrir" class="portal-panel" role="tabpanel" aria-labelledby="tab-abrir">
         <div class="portal-hero">
-          <h1>Como podemos ajudar hoje?</h1>
-          <p>Envie sua solicitação de suporte de TI. Ela entra imediatamente na fila da equipe e gera um número de protocolo para acompanhamento em tempo real.</p>
+          <h1>Como podemos ajudar?</h1>
+          <p>Escolha o assunto em poucos toques. Cuidamos do restante junto à equipe de TI.</p>
         </div>
 
-        <!-- Formulário Guiado em Vidro -->
-        <form id="portal-form" class="portal-card glass-surface" novalidate>
-          <!-- Bloco 1: Identificação -->
-          <div class="portal-step">
-            <div class="portal-step-head">
-              <span class="step-num">1</span>
-              <div>
-                <h2>Identificação</h2>
-                <p>Informe quem está solicitando para facilitar o retorno da equipe.</p>
+        <form id="portal-form" class="portal-card glass-surface wizard-card" novalidate>
+          <!-- Barra de Progresso Fina e Navegação dos 3 Passos -->
+          <div class="wizard-progress-track" aria-hidden="true">
+            <div id="wizard-progress-fill" class="wizard-progress-fill"></div>
+          </div>
+
+          <div class="wizard-steps-bar" role="tablist" aria-label="Etapas da solicitação">
+            <button type="button" class="wizard-step-tab is-active" data-goto-step="1" aria-current="step">
+              <span class="wizard-step-dot">1</span>
+              <span>Assunto</span>
+            </button>
+            <button type="button" class="wizard-step-tab" data-goto-step="2">
+              <span class="wizard-step-dot">2</span>
+              <span>Detalhes</span>
+            </button>
+            <button type="button" class="wizard-step-tab" data-goto-step="3">
+              <span class="wizard-step-dot">3</span>
+              <span>Seus dados</span>
+            </button>
+          </div>
+
+          <!-- PASSO 1: Assunto e Motivo Rápido -->
+          <div id="wizard-step-1" class="wizard-pane" data-step="1">
+            <div class="wizard-question">
+              <h2>Qual área tem relação com o seu pedido?</h2>
+              <p>Toque na opção mais próxima para mostrarmos atalhos úteis.</p>
+            </div>
+
+            <div id="categoria-grid" class="topic-pills" role="radiogroup" aria-label="Área da solicitação">
+              <button type="button" class="topic-pill is-selected" role="radio" aria-checked="true" data-categoria="Software e Sistemas">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                  <path d="M8 21h8"></path>
+                  <path d="M12 17v4"></path>
+                </svg>
+                <span>Sistemas e Planilhas</span>
+              </button>
+
+              <button type="button" class="topic-pill" role="radio" aria-checked="false" data-categoria="Acesso e Senhas">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>Acessos e Senhas</span>
+              </button>
+
+              <button type="button" class="topic-pill" role="radio" aria-checked="false" data-categoria="E-mail e Mensageria">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-10 6L2 7"></path>
+                </svg>
+                <span>E-mail</span>
+              </button>
+
+              <button type="button" class="topic-pill" role="radio" aria-checked="false" data-categoria="Infraestrutura e Rede">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <circle cx="12" cy="20" r="1"></circle>
+                </svg>
+                <span>Internet e Rede</span>
+              </button>
+
+              <button type="button" class="topic-pill" role="radio" aria-checked="false" data-categoria="Hardware e Equipamentos">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+                  <rect x="9" y="9" width="6" height="6"></rect>
+                </svg>
+                <span>Equipamentos</span>
+              </button>
+
+              <button type="button" class="topic-pill" role="radio" aria-checked="false" data-categoria="Operações de TI">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M12 2v3"></path>
+                  <path d="M12 19v3"></path>
+                  <path d="M2 12h3"></path>
+                  <path d="M19 12h3"></path>
+                </svg>
+                <span>Outros pedidos</span>
+              </button>
+            </div>
+
+            <div class="subtopic-block">
+              <span class="field-label">O que melhor descreve a situação?</span>
+              <div id="motivos-grid" class="choice-chips" role="radiogroup" aria-label="Situação específica"></div>
+            </div>
+
+            <div class="wizard-actions wizard-actions-end">
+              <button type="button" id="btn-step1-next" class="btn btn-primary wizard-btn-next">
+                <span>Continuar</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- PASSO 2: Urgência, Contexto Rápido e Descrição -->
+          <div id="wizard-step-2" class="wizard-pane hidden" data-step="2">
+            <div class="wizard-question">
+              <h2>Conte um pouco mais</h2>
+              <p>Quanto mais claro, mais rápido a equipe consegue resolver.</p>
+            </div>
+
+            <div class="portal-field">
+              <span class="field-label">Como isso impacta seu trabalho agora?</span>
+              <div id="prioridade-grid" class="urgency-segment" role="radiogroup" aria-label="Nível de urgência">
+                <button type="button" class="urgency-pill urgency-baixa" role="radio" aria-checked="false" data-prioridade="baixa">
+                  <span class="urgency-dot" aria-hidden="true"></span>
+                  <span>Posso aguardar</span>
+                </button>
+                <button type="button" class="urgency-pill urgency-media is-selected" role="radio" aria-checked="true" data-prioridade="media">
+                  <span class="urgency-dot" aria-hidden="true"></span>
+                  <span>Atrapalha minha rotina</span>
+                </button>
+                <button type="button" class="urgency-pill urgency-alta" role="radio" aria-checked="false" data-prioridade="alta">
+                  <span class="urgency-dot" aria-hidden="true"></span>
+                  <span>Estou parado</span>
+                </button>
               </div>
+            </div>
+
+            <div class="portal-field">
+              <label for="portal-titulo">Resumo curto *</label>
+              <input type="text" id="portal-titulo" name="titulo" maxlength="160" placeholder="Ex.: Erro ao abrir planilha de fechamento" required>
+            </div>
+
+            <div class="portal-field">
+              <span class="field-label">Detalhes rápidos <span class="label-optional">(opcional, toque para marcar)</span></span>
+              <div id="contexto-chips" class="choice-chips" role="group" aria-label="Detalhes rápidos adicionais">
+                <button type="button" class="choice-chip is-multi" aria-pressed="false" data-contexto="Começou hoje">Começou hoje</button>
+                <button type="button" class="choice-chip is-multi" aria-pressed="false" data-contexto="Afeta mais colegas">Afeta mais colegas</button>
+                <button type="button" class="choice-chip is-multi" aria-pressed="false" data-contexto="Já tentei reiniciar">Já tentei reiniciar</button>
+                <button type="button" class="choice-chip is-multi" aria-pressed="false" data-contexto="Aparece mensagem de erro">Aparece mensagem de erro</button>
+              </div>
+            </div>
+
+            <div class="portal-field">
+              <div class="label-row">
+                <label for="portal-descricao">Descrição do problema *</label>
+                <span id="desc-counter" class="char-counter">0 / 2200</span>
+              </div>
+              <textarea id="portal-descricao" name="descricao" rows="3" maxlength="2200" placeholder="Explique brevemente o que aconteceu ou o que você precisa..." required></textarea>
+            </div>
+
+            <div class="wizard-actions">
+              <button type="button" id="btn-step2-prev" class="btn btn-secondary">Voltar</button>
+              <button type="button" id="btn-step2-next" class="btn btn-primary wizard-btn-next">
+                <span>Continuar</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- PASSO 3: Identificação Simples e Revisão -->
+          <div id="wizard-step-3" class="wizard-pane hidden" data-step="3">
+            <div class="wizard-question">
+              <h2>Quem está solicitando?</h2>
+              <p>Usamos esses dados apenas para retornar o atendimento para você.</p>
             </div>
 
             <div class="portal-grid-2">
@@ -90,179 +243,48 @@
                 <input type="text" id="portal-nome" name="nome" maxlength="70" placeholder="Ex.: Maria Oliveira" autocomplete="name" required>
               </div>
               <div class="portal-field">
-                <label for="portal-setor">Setor / Departamento *</label>
-                <input type="text" id="portal-setor" name="setor" maxlength="45" placeholder="Ex.: Financeiro, Comercial, RH" autocomplete="organization-title" required>
-              </div>
-            </div>
-          </div>
-
-          <hr class="portal-divider">
-
-          <!-- Bloco 2: Categoria de TI -->
-          <div class="portal-step">
-            <div class="portal-step-head">
-              <span class="step-num">2</span>
-              <div>
-                <h2>Tipo da solicitação</h2>
-                <p>Selecione a área que melhor descreve o problema ou pedido.</p>
-              </div>
-            </div>
-
-            <div id="categoria-grid" class="category-grid" role="radiogroup" aria-label="Categoria do chamado">
-              <button type="button" class="category-card is-selected" role="radio" aria-checked="true" data-categoria="Software e Sistemas">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="14" rx="2"></rect>
-                    <path d="M8 21h8"></path>
-                    <path d="M12 17v4"></path>
-                  </svg>
-                </span>
-                <strong>Software e Sistemas</strong>
-                <span>ERP, aplicativos e planilhas</span>
-              </button>
-
-              <button type="button" class="category-card" role="radio" aria-checked="false" data-categoria="Acesso e Senhas">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                </span>
-                <strong>Acesso e Senhas</strong>
-                <span>Login, VPN e permissões</span>
-              </button>
-
-              <button type="button" class="category-card" role="radio" aria-checked="false" data-categoria="E-mail e Mensageria">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                    <path d="m22 7-10 6L2 7"></path>
-                  </svg>
-                </span>
-                <strong>E-mail e Mensageria</strong>
-                <span>Outlook, contas e envios</span>
-              </button>
-
-              <button type="button" class="category-card" role="radio" aria-checked="false" data-categoria="Infraestrutura e Rede">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
-                    <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
-                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
-                    <circle cx="12" cy="20" r="1"></circle>
-                  </svg>
-                </span>
-                <strong>Infraestrutura e Rede</strong>
-                <span>Wi-Fi, internet e servidor</span>
-              </button>
-
-              <button type="button" class="category-card" role="radio" aria-checked="false" data-categoria="Hardware e Equipamentos">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                    <rect x="9" y="9" width="6" height="6"></rect>
-                    <path d="M9 1v3"></path>
-                    <path d="M15 1v3"></path>
-                    <path d="M9 20v3"></path>
-                    <path d="M15 20v3"></path>
-                  </svg>
-                </span>
-                <strong>Hardware e Equipamentos</strong>
-                <span>Notebook, monitor e impressora</span>
-              </button>
-
-              <button type="button" class="category-card" role="radio" aria-checked="false" data-categoria="Operações de TI">
-                <span class="category-icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                  </svg>
-                </span>
-                <strong>Operações de TI</strong>
-                <span>Solicitações gerais e testes</span>
-              </button>
-            </div>
-          </div>
-
-          <hr class="portal-divider">
-
-          <!-- Bloco 3: Urgência e Detalhes -->
-          <div class="portal-step">
-            <div class="portal-step-head">
-              <span class="step-num">3</span>
-              <div>
-                <h2>Impacto e detalhes</h2>
-                <p>Conte o que aconteceu e o quanto isso afeta sua rotina.</p>
+                <label for="portal-setor">Setor / Área *</label>
+                <input type="text" id="portal-setor" name="setor" maxlength="45" placeholder="Digite ou selecione abaixo" autocomplete="organization-title" required>
               </div>
             </div>
 
             <div class="portal-field">
-              <span class="field-label">Nível de urgência</span>
-              <div id="prioridade-grid" class="priority-grid" role="radiogroup" aria-label="Nível de urgência">
-                <button type="button" class="priority-option priority-opt-baixa" role="radio" aria-checked="false" data-prioridade="baixa">
-                  <span class="priority-dot" aria-hidden="true"></span>
-                  <div>
-                    <strong>Baixa</strong>
-                    <span>Posso aguardar</span>
-                  </div>
-                </button>
-                <button type="button" class="priority-option priority-opt-media is-selected" role="radio" aria-checked="true" data-prioridade="media">
-                  <span class="priority-dot" aria-hidden="true"></span>
-                  <div>
-                    <strong>Média</strong>
-                    <span>Atrapalha minha rotina</span>
-                  </div>
-                </button>
-                <button type="button" class="priority-option priority-opt-alta" role="radio" aria-checked="false" data-prioridade="alta">
-                  <span class="priority-dot" aria-hidden="true"></span>
-                  <div>
-                    <strong>Alta</strong>
-                    <span>Estou parado / urgente</span>
-                  </div>
-                </button>
+              <span class="field-label">Setores frequentes <span class="label-optional">(clique para preencher)</span></span>
+              <div id="setores-chips" class="choice-chips" role="group" aria-label="Atalhos de setor">
+                <button type="button" class="choice-chip" data-setor="Financeiro">Financeiro</button>
+                <button type="button" class="choice-chip" data-setor="Comercial">Comercial</button>
+                <button type="button" class="choice-chip" data-setor="RH">RH</button>
+                <button type="button" class="choice-chip" data-setor="Operações">Operações</button>
+                <button type="button" class="choice-chip" data-setor="Administrativo">Administrativo</button>
+                <button type="button" class="choice-chip" data-setor="Atendimento">Atendimento</button>
               </div>
             </div>
 
-            <div class="portal-field">
-              <label for="portal-titulo">Resumo do problema *</label>
-              <input type="text" id="portal-titulo" name="titulo" maxlength="160" placeholder="Ex.: Erro ao abrir planilha de fechamento no sistema" required>
-            </div>
+            <!-- Revisão Compacta Antes do Envio -->
+            <div id="wizard-review" class="review-box" aria-label="Resumo da solicitação"></div>
 
-            <div class="portal-field">
-              <div class="label-row">
-                <label for="portal-descricao">Descrição detalhada *</label>
-                <span id="desc-counter" class="char-counter">0 / 2500</span>
-              </div>
-              <textarea id="portal-descricao" name="descricao" rows="4" maxlength="2500" placeholder="Descreva o que aconteceu, mensagens de erro exibidas ou o que precisa ser feito..." required></textarea>
+            <div class="wizard-actions">
+              <button type="button" id="btn-step3-prev" class="btn btn-secondary">Voltar</button>
+              <button type="submit" id="btn-enviar-portal" class="btn btn-primary portal-submit-btn">
+                <span>Enviar solicitação</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
             </div>
-          </div>
-
-          <div class="portal-form-footer">
-            <span class="portal-form-hint">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              <span>Enviado direto para a fila da equipe de TI</span>
-            </span>
-            <button type="submit" id="btn-enviar-portal" class="btn btn-primary portal-submit-btn">
-              <span>Enviar solicitação</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
-            </button>
           </div>
         </form>
 
         <!-- Comprovante Instantâneo com Protocolo -->
         <div id="portal-receipt" class="portal-card glass-surface receipt-card hidden" aria-live="polite">
           <div class="receipt-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </div>
-          <h2>Solicitação registrada com sucesso</h2>
-          <p class="receipt-sub">Seu chamado já apareceu no quadro da equipe de TI. Guarde o protocolo abaixo para acompanhar o andamento:</p>
+          <h2>Tudo certo! Pedido enviado</h2>
+          <p class="receipt-sub">Sua solicitação já chegou à equipe de TI. Guarde o protocolo para acompanhar cada atualização ao vivo:</p>
 
           <div class="receipt-protocol-box">
             <span class="receipt-protocol-label">Protocolo</span>
@@ -283,10 +305,10 @@
       <section id="panel-acompanhar" class="portal-panel hidden" role="tabpanel" aria-labelledby="tab-acompanhar">
         <div class="portal-hero portal-hero-track">
           <div>
-            <h1>Acompanhar solicitação</h1>
-            <p>Consulte pelo número do protocolo ou pelo seu nome para ver o andamento em tempo real.</p>
+            <h1>Meus chamados</h1>
+            <p>Seus pedidos ficam listados abaixo com atualização automática em tempo real.</p>
           </div>
-          <div id="portal-live-pill" class="live-pill" title="Conexão em tempo real com a equipe de TI">
+          <div id="portal-live-pill" class="live-pill" title="Atualização automática em tempo real">
             <span class="live-dot" aria-hidden="true"></span>
             <span id="portal-live-text">Ao vivo</span>
           </div>
@@ -299,14 +321,14 @@
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.3-4.3"></path>
               </svg>
-              <input type="search" id="track-input" placeholder="Digite o protocolo (ex.: #14) ou seu nome / setor..." autocomplete="off">
+              <input type="search" id="track-input" placeholder="Filtrar por protocolo (ex.: #14) ou palavra-chave..." autocomplete="off">
             </div>
-            <button type="submit" id="btn-consultar-track" class="btn btn-primary">Consultar</button>
+            <button type="submit" id="btn-consultar-track" class="btn btn-primary">Filtrar</button>
           </form>
 
           <div id="recent-protocols-wrap" class="recent-wrap hidden">
             <div class="recent-head">
-              <span class="recent-label">Seus protocolos recentes</span>
+              <span class="recent-label">Recentes neste navegador</span>
               <button type="button" id="btn-limpar-recentes" class="btn-link-clear">Limpar</button>
             </div>
             <div id="recent-protocols-list" class="recent-chips"></div>

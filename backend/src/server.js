@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 
@@ -9,9 +8,19 @@ if (fs.existsSync(ENV_FILE) && typeof process.loadEnvFile === 'function') {
   process.loadEnvFile(ENV_FILE);
 }
 
-const { inicializarBanco } = require('./database/database');
+const { inicializarBanco, get, run } = require('./database/database');
 const chamadosRoutes = require('./routes/chamados.routes');
 const portalRoutes = require('./routes/portal.routes');
+const authRoutes = require('./routes/auth.routes');
+const {
+  verificarSessaoSuporte,
+  verificarSessaoCliente,
+  exigirSuporteApi,
+  exigirSuportePagina,
+  exigirClienteApi,
+  exigirClientePagina,
+  garantirUsuarioSuportePadrao,
+} = require('./utils/auth');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -20,71 +29,6 @@ const FRONTEND_DIR = path.resolve(__dirname, '../../frontend');
 
 if (process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', 1);
-}
-
-function timingSafeCompare(a, b) {
-  const bufA = Buffer.from(String(a), 'utf8');
-  const bufB = Buffer.from(String(b), 'utf8');
-  if (bufA.length !== bufB.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
-// HTTP Basic Auth opcional (ativado somente quando APP_USER e APP_PASS estiverem definidos)
-const APP_USER = process.env.APP_USER || '';
-const APP_PASS = process.env.APP_PASS || '';
-const PUBLIC_PORTAL = process.env.PUBLIC_PORTAL === 'true';
-
-function isRotaPublicaPortal(req) {
-  if (!PUBLIC_PORTAL) return false;
-  const p = req.path || '';
-  if (p === '/portal' || p === '/portal/' || p === '/portal.html') return true;
-  if (p.startsWith('/api/portal/')) return true;
-  if (
-    p === '/css/styles.css' ||
-    p === '/css/portal.css' ||
-    p === '/js/theme-init.js' ||
-    p === '/js/portal.js' ||
-    p.startsWith('/assets/')
-  ) {
-    return true;
-  }
-  return false;
-}
-
-if (APP_USER && APP_PASS) {
-  app.use((req, res, next) => {
-    if (isRotaPublicaPortal(req)) {
-      return next();
-    }
-
-    const authHeader = req.headers.authorization || '';
-    if (!authHeader.startsWith('Basic ')) {
-      res.set('WWW-Authenticate', 'Basic realm="Nexus Desk"');
-      return res.status(401).send('Autenticação necessária.');
-    }
-
-    const encoded = authHeader.slice(6).trim();
-    const decoded = Buffer.from(encoded, 'base64').toString('utf8');
-    const sepIndex = decoded.indexOf(':');
-    if (sepIndex === -1) {
-      res.set('WWW-Authenticate', 'Basic realm="Nexus Desk"');
-      return res.status(401).send('Credenciais inválidas.');
-    }
-
-    const user = decoded.slice(0, sepIndex);
-    const pass = decoded.slice(sepIndex + 1);
-    const userOk = timingSafeCompare(user, APP_USER);
-    const passOk = timingSafeCompare(pass, APP_PASS);
-
-    if (!userOk || !passOk) {
-      res.set('WWW-Authenticate', 'Basic realm="Nexus Desk"');
-      return res.status(401).send('Credenciais inválidas.');
-    }
-
-    return next();
-  });
 }
 
 // CORS compatível com mesma origem, requisições sem Origin e túneis locais
@@ -101,6 +45,7 @@ app.use(
       }
       return callback(null, false);
     },
+    credentials: true,
   })
 );
 
@@ -111,20 +56,85 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok', service: 'nexus-desk-api' });
 });
 
-app.use('/api/chamados', chamadosRoutes);
-app.use('/api/portal', portalRoutes);
+// Autenticação e cadastro (Cliente + Suporte TI)
+app.use('/api/auth', authRoutes);
+
+// API do Portal do Solicitante (exige sessão autenticada de cliente)
+app.use('/api/portal', exigirClienteApi, portalRoutes);
+
+// API operacional do Suporte TI (exige sessão autenticada de suporte)
+app.use('/api/chamados', exigirSuporteApi, chamadosRoutes);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada.' });
 });
 
-// Rota dedicada do Portal do Solicitante (cliente)
-app.get(['/portal', '/portal/'], (_req, res) => {
-  res.sendFile(path.join(FRONTEND_DIR, 'portal.html'));
+// ============================================================================
+// Separação de Interfaces com Autenticação Independente por Perfil
+// ============================================================================
+
+app.get('/', (_req, res) => {
+  res.redirect(302, '/portal');
 });
 
-// Arquivos estáticos do frontend servidos após /api e antes do handler de erro 500
-app.use(express.static(FRONTEND_DIR));
+// Login / Cadastro do Cliente
+app.get(['/portal/login', '/portal/login/'], (req, res) => {
+  if (verificarSessaoCliente(req)) {
+    return res.redirect(302, '/portal');
+  }
+  return res.sendFile(path.join(FRONTEND_DIR, 'portal-login.html'));
+});
+
+// Área do Cliente (protegida por sessão de cliente)
+app.get('/portal', exigirClientePagina, (req, res) => {
+  if (req.path === '/portal/') {
+    return res.redirect(302, '/portal');
+  }
+  return res.sendFile(path.join(FRONTEND_DIR, 'portal.html'));
+});
+
+// Login / Cadastro verificado de Funcionário do Suporte TI
+app.get(['/suporte/login', '/suporte/login/'], (req, res) => {
+  if (verificarSessaoSuporte(req)) {
+    return res.redirect(302, '/suporte');
+  }
+  return res.sendFile(path.join(FRONTEND_DIR, 'login.html'));
+});
+
+// Área do Suporte TI (protegida por sessão de suporte)
+app.get('/suporte', exigirSuportePagina, (req, res) => {
+  if (req.path === '/suporte/') {
+    return res.redirect(302, '/suporte');
+  }
+  return res.sendFile(path.join(FRONTEND_DIR, 'index.html'));
+});
+
+// Bloqueia acesso direto aos arquivos estáticos restritos sem a sessão correspondente
+app.use((req, res, next) => {
+  const reqPath = (req.path || '').toLowerCase();
+  if (reqPath === '/index.html') {
+    return exigirSuportePagina(req, res, () => res.redirect(302, '/suporte'));
+  }
+  if (reqPath === '/portal.html') {
+    return exigirClientePagina(req, res, () => res.redirect(302, '/portal'));
+  }
+  if (reqPath === '/login.html') {
+    return res.redirect(302, '/suporte/login');
+  }
+  if (reqPath === '/portal-login.html') {
+    return res.redirect(302, '/portal/login');
+  }
+  if (reqPath === '/js/app.js' || reqPath === '/js/api.js') {
+    return exigirSuporteApi(req, res, next);
+  }
+  if (reqPath === '/js/portal.js') {
+    return exigirClienteApi(req, res, next);
+  }
+  return next();
+});
+
+// Arquivos estáticos públicos compartilhados (CSS, assets, theme-init.js, login.js, portal-login.js)
+app.use(express.static(FRONTEND_DIR, { index: false }));
 
 app.use((_req, res) => {
   res.status(404).json({ erro: 'Rota não encontrada.' });
@@ -136,10 +146,13 @@ app.use((err, _req, res, _next) => {
 });
 
 inicializarBanco()
+  .then(() => garantirUsuarioSuportePadrao({ get, run }))
   .then(() => {
     app.listen(PORT, HOST, () => {
       const displayHost = HOST === '127.0.0.1' ? 'localhost' : HOST;
       console.log(`Servidor Nexus Desk rodando em http://${displayHost}:${PORT} (bind ${HOST})`);
+      console.log(`  Portal do Cliente: http://${displayHost}:${PORT}/portal`);
+      console.log(`  Suporte TI:        http://${displayHost}:${PORT}/suporte`);
     });
   })
   .catch((err) => {

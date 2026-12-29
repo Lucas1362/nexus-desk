@@ -1461,6 +1461,8 @@ body::before {
 }
 
 input[type="text"],
+input[type="email"],
+input[type="password"],
 input[type="search"],
 select,
 textarea {
@@ -2721,6 +2723,8 @@ select option {
   }
 
   input[type="text"],
+  input[type="email"],
+  input[type="password"],
   input[type="search"],
   select,
   textarea {
@@ -2730,6 +2734,12 @@ select option {
 
 a.sidebar-btn {
   text-decoration: none;
+}
+
+.sidebar-btn.logout-btn:hover {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
 }
 
 .board-card.is-live-arrival {

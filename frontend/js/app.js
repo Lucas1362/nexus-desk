@@ -107,7 +107,7 @@ function obterTemaAtual() {
 }
 
 function atualizarIconesTema(tema) {
-  const iconHref = tema === 'dark' ? './assets/favicon-dark.png' : './assets/favicon-light.png';
+  const iconHref = tema === 'dark' ? '/assets/favicon-dark.png' : '/assets/favicon-light.png';
   if (appFavicon) appFavicon.href = iconHref;
   if (appAppleIcon) appAppleIcon.href = iconHref;
   if (brandLogoImg) brandLogoImg.src = iconHref;
@@ -1010,7 +1010,7 @@ function renderizarPlanilhaMobile(chamados) {
 
 function renderizarPlanilha(chamados) {
   const labelStatus = state.status ? LABELS_STATUS[state.status] : 'Todos';
-  sheetTitle.textContent = `Planilha de Chamados – ${labelStatus}`;
+  sheetTitle.textContent = `Planilha de Chamados - ${labelStatus}`;
   sheetCounter.textContent =
     chamados.length === 1 ? '1 registro exibido' : `${chamados.length} registros exibidos`;
 
@@ -1471,7 +1471,7 @@ function abrirModalEdicao(chamado) {
   inputStatus.value = chamado.status;
   inputDescricao.value = chamado.descricao;
 
-  modalTituloLabel.textContent = `Detalhes e Edição – Chamado #${chamado.id}`;
+  modalTituloLabel.textContent = `Detalhes e Edição - Chamado #${chamado.id}`;
   modalMeta.textContent = `Aberto em ${formatarData(chamado.criado_em)} • Última atualização: ${formatarData(chamado.atualizado_em)}`;
   modalMeta.classList.remove('hidden');
   modalChamado.classList.remove('hidden');
@@ -1948,7 +1948,27 @@ function conectarTempoRealEquipe() {
 
   sse.onerror = () => {
     sseReconectando = true;
+    fetch('/api/auth/me')
+      .then((r) => {
+        if (r.status === 401) {
+          sse.close();
+          window.location.replace('/suporte/login');
+        }
+      })
+      .catch(() => {});
   };
+}
+
+const btnLogout = document.getElementById('btn-logout');
+if (btnLogout) {
+  btnLogout.addEventListener('click', async () => {
+    btnLogout.disabled = true;
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      window.location.replace('/suporte/login');
+    }
+  });
 }
 
 configurarTema();

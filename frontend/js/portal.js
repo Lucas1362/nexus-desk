@@ -1,5 +1,6 @@
 const THEME_STORAGE_KEY = 'nexus-desk-theme';
 const RECENT_PROTOCOLS_KEY = 'nexus-desk-portal-protocolos';
+const PROFILE_STORAGE_KEY = 'nexus-desk-portal-perfil';
 const PORTAL_API = '/api/portal';
 
 const LABELS_PRIORIDADE = {
@@ -8,25 +9,66 @@ const LABELS_PRIORIDADE = {
   alta: 'Alta',
 };
 
+const LABELS_URGENCIA_HUMANA = {
+  baixa: 'Posso aguardar',
+  media: 'Atrapalha minha rotina',
+  alta: 'Estou parado',
+};
+
 const LABELS_STATUS = {
   aberto: 'Recebido',
   em_andamento: 'Em andamento',
   resolvido: 'Resolvido',
 };
 
-const PLACEHOLDERS_POR_CATEGORIA = {
-  'Software e Sistemas': 'Ex.: Erro ao abrir planilha de fechamento no sistema',
-  'Acesso e Senhas': 'Ex.: Sem acesso à VPN ou redefinição de senha de rede',
-  'E-mail e Mensageria': 'Ex.: Não consigo enviar anexos no e-mail corporativo',
-  'Infraestrutura e Rede': 'Ex.: Queda de conexão Wi-Fi na sala de reuniões',
-  'Hardware e Equipamentos': 'Ex.: Monitor secundário não dá vídeo ao conectar',
-  'Operações de TI': 'Ex.: Solicitação de validação em planilha de testes',
+const MOTIVOS_POR_CATEGORIA = {
+  'Software e Sistemas': [
+    'Erro em planilha ou relatório',
+    'Sistema lento ou travando',
+    'Instalar ou atualizar programa',
+    'Outro problema em sistema',
+  ],
+  'Acesso e Senhas': [
+    'Redefinir senha ou desbloquear login',
+    'Sem acesso à VPN',
+    'Liberar permissão em sistema/pasta',
+    'Solicitar novo acesso',
+  ],
+  'E-mail e Mensageria': [
+    'Não consigo enviar ou receber e-mails',
+    'Configurar e-mail no computador/celular',
+    'Caixa de entrada cheia ou com erro',
+    'Criar ou alterar grupo de e-mail',
+  ],
+  'Infraestrutura e Rede': [
+    'Sem conexão com internet ou Wi-Fi',
+    'Internet muito lenta',
+    'Sem acesso à pasta compartilhada',
+    'Outro problema de rede',
+  ],
+  'Hardware e Equipamentos': [
+    'Notebook ou computador com falha',
+    'Impressora não imprime',
+    'Monitor, mouse ou teclado',
+    'Troca ou solicitação de equipamento',
+  ],
+  'Operações de TI': [
+    'Solicitação de teste ou validação',
+    'Dúvida operacional de TI',
+    'Apoio técnico para reunião/apresentação',
+    'Outra demanda de TI',
+  ],
 };
 
 const portalState = {
+  usuario: null,
   tab: 'abrir',
+  step: 1,
   categoria: 'Software e Sistemas',
+  motivo: MOTIVOS_POR_CATEGORIA['Software e Sistemas'][0],
   prioridade: 'media',
+  contextos: new Set(),
+  tituloEditadoManual: false,
   ultimoProtocoloCriado: null,
   chamadosExibidos: [],
   ultimaConsulta: '',
@@ -41,11 +83,22 @@ const appFavicon = document.getElementById('app-favicon');
 const appAppleIcon = document.getElementById('app-apple-icon');
 const brandLogoImg = document.getElementById('brand-logo-img');
 const btnThemeToggle = document.getElementById('btn-theme-toggle');
+const portalUserChip = document.getElementById('portal-user-chip');
+const btnPortalLogout = document.getElementById('btn-portal-logout');
 const recentCountPill = document.getElementById('recent-count-pill');
 
 const panelAbrir = document.getElementById('panel-abrir');
 const panelAcompanhar = document.getElementById('panel-acompanhar');
 const portalForm = document.getElementById('portal-form');
+const wizardProgressFill = document.getElementById('wizard-progress-fill');
+const motivosGrid = document.getElementById('motivos-grid');
+const wizardReview = document.getElementById('wizard-review');
+
+const btnStep1Next = document.getElementById('btn-step1-next');
+const btnStep2Prev = document.getElementById('btn-step2-prev');
+const btnStep2Next = document.getElementById('btn-step2-next');
+const btnStep3Prev = document.getElementById('btn-step3-prev');
+
 const inputNome = document.getElementById('portal-nome');
 const inputSetor = document.getElementById('portal-setor');
 const inputTitulo = document.getElementById('portal-titulo');
@@ -79,6 +132,10 @@ async function portalRequest(endpoint, options = {}) {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
   });
+  if (response.status === 401) {
+    window.location.replace('/portal/login');
+    throw new Error('Sessão expirada. Faça login novamente.');
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.erro || `Erro HTTP ${response.status}`);
@@ -86,8 +143,48 @@ async function portalRequest(endpoint, options = {}) {
   return data;
 }
 
+async function carregarUsuarioLogado() {
+  try {
+    const res = await fetch('/api/auth/cliente/me');
+    if (res.status === 401) {
+      window.location.replace('/portal/login');
+      return;
+    }
+    const data = await res.json();
+    if (!data?.usuario) return;
+    portalState.usuario = data.usuario;
+
+    if (portalUserChip) {
+      const primeiroNome = String(data.usuario.nome || '').split(' ')[0];
+      portalUserChip.textContent = primeiroNome || data.usuario.email;
+      portalUserChip.title = `${data.usuario.nome} (${data.usuario.email})`;
+      portalUserChip.classList.remove('hidden');
+    }
+
+    if (inputNome && data.usuario.nome) {
+      inputNome.value = data.usuario.nome;
+    }
+    if (inputSetor && data.usuario.setor) {
+      inputSetor.value = data.usuario.setor;
+      sincronizarChipSetor(data.usuario.setor);
+    }
+
+    // Carrega contagem inicial dos chamados do usuário
+    const meus = await portalRequest('/meus-chamados').catch(() => []);
+    if (Array.isArray(meus)) {
+      portalState.chamadosExibidos = meus;
+      if (recentCountPill) {
+        recentCountPill.textContent = String(meus.length);
+        recentCountPill.classList.toggle('hidden', meus.length === 0);
+      }
+    }
+  } catch (_err) {
+    // Falha transitória de rede
+  }
+}
+
 /* ==========================================================================
-   Toasts & Utilitários
+   Toasts e Utilitários
    ========================================================================== */
 
 function mostrarToast(mensagem, tipo = 'success') {
@@ -98,7 +195,7 @@ function mostrarToast(mensagem, tipo = 'success') {
   toast.textContent = mensagem;
   toastContainer.appendChild(toast);
 
-  const duracao = tipo === 'error' ? 4200 : 3000;
+  const duracao = tipo === 'error' ? 4000 : 2800;
   setTimeout(() => {
     toast.classList.add('toast-leaving');
     setTimeout(() => toast.remove(), 240);
@@ -190,14 +287,10 @@ function configurarTema() {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, proximo);
     } catch (_e) {
-      // Ignora indisponibilidade de storage
+      // Ignora
     }
   });
 }
-
-/* ==========================================================================
-   Spotlight Sutil no Vidro
-   ========================================================================== */
 
 function configurarSpotlight() {
   if (prefersReducedMotion()) return;
@@ -211,8 +304,31 @@ function configurarSpotlight() {
 }
 
 /* ==========================================================================
-   Protocolos Recentes (localStorage)
+   Perfil Salvo Localmente & Protocolos Recentes
    ========================================================================== */
+
+function carregarPerfilSalvo() {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return;
+    const perfil = JSON.parse(raw);
+    if (perfil?.nome && inputNome) inputNome.value = String(perfil.nome).slice(0, 70);
+    if (perfil?.setor && inputSetor) {
+      inputSetor.value = String(perfil.setor).slice(0, 45);
+      sincronizarChipSetor(inputSetor.value);
+    }
+  } catch (_e) {
+    // Ignora
+  }
+}
+
+function salvarPerfilLocal(nome, setor) {
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ nome, setor }));
+  } catch (_e) {
+    // Ignora
+  }
+}
 
 function carregarProtocolosRecentes() {
   try {
@@ -234,7 +350,7 @@ function salvarProtocoloRecente(chamado) {
   try {
     localStorage.setItem(RECENT_PROTOCOLS_KEY, JSON.stringify(lista.slice(0, 8)));
   } catch (_e) {
-    // Ignora indisponibilidade de storage
+    // Ignora
   }
   renderizarProtocolosRecentes();
 }
@@ -272,77 +388,254 @@ function renderizarProtocolosRecentes() {
 }
 
 /* ==========================================================================
-   Navegação entre Abas do Portal
+   Fluxo Progressivo em 3 Passos (Simples e Detalhado)
    ========================================================================== */
 
-function alternarAba(novaAba) {
-  portalState.tab = novaAba === 'acompanhar' ? 'acompanhar' : 'abrir';
-
-  document.querySelectorAll('[data-portal-tab]').forEach((btn) => {
-    const ativo = btn.dataset.portalTab === portalState.tab;
-    btn.classList.toggle('active', ativo);
-    btn.setAttribute('aria-selected', String(ativo));
-  });
-
-  panelAbrir.classList.toggle('hidden', portalState.tab !== 'abrir');
-  panelAcompanhar.classList.toggle('hidden', portalState.tab !== 'acompanhar');
-
-  if (portalState.tab === 'acompanhar' && portalState.chamadosExibidos.length === 0) {
-    const recentes = carregarProtocolosRecentes();
-    if (recentes.length > 0 && !trackInput.value.trim()) {
-      trackInput.value = `#${recentes[0].id}`;
-      executarConsulta(`#${recentes[0].id}`);
-    } else if (!portalState.ultimaConsulta) {
-      renderizarEstadoVazioConsulta(
-        'Pronto para consultar',
-        'Digite o número de um protocolo (ex.: #12) ou seu nome para acompanhar o status ao vivo.'
-      );
-    }
+function aplicarSugestaoTitulo() {
+  if (portalState.tituloEditadoManual) return;
+  if (!portalState.motivo) return;
+  const ehGenerico = portalState.motivo.toLowerCase().startsWith('outro') || portalState.motivo.toLowerCase().startsWith('outra');
+  if (ehGenerico) {
+    inputTitulo.value = '';
+    inputTitulo.placeholder = `Descreva brevemente seu pedido em ${portalState.categoria}`;
+  } else {
+    inputTitulo.value = portalState.motivo;
   }
 }
 
-/* ==========================================================================
-   Formulário de Abertura de Chamado
-   ========================================================================== */
+function renderizarMotivosCategoria(categoria) {
+  if (!motivosGrid) return;
+  const opcoes = MOTIVOS_POR_CATEGORIA[categoria] || MOTIVOS_POR_CATEGORIA['Operações de TI'];
+  if (!opcoes.includes(portalState.motivo)) {
+    portalState.motivo = opcoes[0];
+  }
 
-function configurarSeletoresFormulario() {
-  document.querySelectorAll('#categoria-grid .category-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const categoria = card.dataset.categoria;
+  motivosGrid.replaceChildren();
+  opcoes.forEach((motivo) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const selecionado = motivo === portalState.motivo;
+    btn.className = selecionado ? 'choice-chip is-selected' : 'choice-chip';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(selecionado));
+    btn.textContent = motivo;
+
+    btn.addEventListener('click', () => {
+      portalState.motivo = motivo;
+      portalState.tituloEditadoManual = false;
+      aplicarSugestaoTitulo();
+      renderizarMotivosCategoria(categoria);
+    });
+    motivosGrid.appendChild(btn);
+  });
+
+  aplicarSugestaoTitulo();
+}
+
+function sincronizarChipSetor(valor) {
+  const limpo = String(valor || '').trim().toLowerCase();
+  document.querySelectorAll('#setores-chips .choice-chip').forEach((chip) => {
+    const ativo = chip.dataset.setor.toLowerCase() === limpo;
+    chip.classList.toggle('is-selected', ativo);
+  });
+}
+
+function montarDescricaoEstruturada() {
+  const textoLivre = inputDescricao.value.trim();
+  const partes = [];
+  if (portalState.motivo) {
+    partes.push(`Motivo selecionado: ${portalState.motivo}`);
+  }
+  if (portalState.contextos.size > 0) {
+    partes.push(`Contexto rápido: ${Array.from(portalState.contextos).join(' • ')}`);
+  }
+  if (partes.length === 0) return textoLivre;
+  return `${partes.join('\n')}\n\n${textoLivre}`;
+}
+
+function renderizarRevisaoPasso3() {
+  if (!wizardReview) return;
+  wizardReview.replaceChildren();
+
+  const head = document.createElement('div');
+  head.className = 'review-head';
+
+  const lbl = document.createElement('span');
+  lbl.className = 'review-label';
+  lbl.textContent = 'Resumo do seu pedido';
+
+  const tags = document.createElement('div');
+  tags.className = 'review-tags';
+
+  const tagCat = document.createElement('span');
+  tagCat.className = 'review-tag';
+  tagCat.textContent = portalState.categoria;
+
+  const tagPrio = document.createElement('span');
+  tagPrio.className = `badge badge-priority-${portalState.prioridade}`;
+  tagPrio.textContent = LABELS_URGENCIA_HUMANA[portalState.prioridade] || LABELS_PRIORIDADE[portalState.prioridade];
+
+  tags.append(tagCat, tagPrio);
+  head.append(lbl, tags);
+
+  const title = document.createElement('p');
+  title.className = 'review-title';
+  title.textContent = inputTitulo.value.trim() || portalState.motivo;
+
+  const desc = document.createElement('p');
+  desc.className = 'review-desc';
+  const extras = portalState.contextos.size > 0 ? `[${Array.from(portalState.contextos).join(' • ')}] ` : '';
+  desc.textContent = `${extras}${inputDescricao.value.trim()}`;
+
+  wizardReview.append(head, title, desc);
+}
+
+function validarPasso2() {
+  const titulo = inputTitulo.value.trim();
+  const descricao = inputDescricao.value.trim();
+  if (!titulo) {
+    mostrarToast('Escreva um resumo curto do problema para continuar.', 'error');
+    inputTitulo.focus();
+    return false;
+  }
+  if (!descricao) {
+    mostrarToast('Adicione uma breve descrição do que aconteceu.', 'error');
+    inputDescricao.focus();
+    return false;
+  }
+  return true;
+}
+
+function irParaPasso(novoPasso) {
+  const destino = Math.max(1, Math.min(3, Number(novoPasso)));
+
+  if (destino === 3 && portalState.step < 3 && !validarPasso2()) {
+    if (portalState.step === 1) {
+      portalState.step = 2;
+      atualizarVisualWizard();
+    }
+    return;
+  }
+
+  portalState.step = destino;
+  if (destino === 3) {
+    renderizarRevisaoPasso3();
+  }
+  atualizarVisualWizard();
+}
+
+function atualizarVisualWizard() {
+  const passo = portalState.step;
+  if (wizardProgressFill) {
+    wizardProgressFill.style.width = `${(passo / 3) * 100}%`;
+  }
+
+  document.querySelectorAll('.wizard-pane').forEach((pane) => {
+    const pNum = Number(pane.dataset.step);
+    pane.classList.toggle('hidden', pNum !== passo);
+  });
+
+  document.querySelectorAll('.wizard-step-tab').forEach((tab) => {
+    const tNum = Number(tab.dataset.gotoStep);
+    tab.classList.toggle('is-active', tNum === passo);
+    tab.classList.toggle('is-completed', tNum < passo);
+    if (tNum === passo) tab.setAttribute('aria-current', 'step');
+    else tab.removeAttribute('aria-current');
+  });
+
+  if (passo === 2 && !inputTitulo.value.trim()) {
+    inputTitulo.focus();
+  } else if (passo === 3 && !inputNome.value.trim()) {
+    inputNome.focus();
+  }
+}
+
+function configurarWizard() {
+  document.querySelectorAll('#categoria-grid .topic-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const categoria = pill.dataset.categoria;
       portalState.categoria = categoria;
+      portalState.tituloEditadoManual = false;
 
-      document.querySelectorAll('#categoria-grid .category-card').forEach((item) => {
-        const selecionado = item === card;
-        item.classList.toggle('is-selected', selecionado);
-        item.setAttribute('aria-checked', String(selecionado));
+      document.querySelectorAll('#categoria-grid .topic-pill').forEach((item) => {
+        const ativo = item === pill;
+        item.classList.toggle('is-selected', ativo);
+        item.setAttribute('aria-checked', String(ativo));
       });
 
-      if (inputTitulo && PLACEHOLDERS_POR_CATEGORIA[categoria]) {
-        inputTitulo.placeholder = PLACEHOLDERS_POR_CATEGORIA[categoria];
+      renderizarMotivosCategoria(categoria);
+    });
+  });
+
+  document.querySelectorAll('#prioridade-grid .urgency-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      portalState.prioridade = pill.dataset.prioridade;
+      document.querySelectorAll('#prioridade-grid .urgency-pill').forEach((item) => {
+        const ativo = item === pill;
+        item.classList.toggle('is-selected', ativo);
+        item.setAttribute('aria-checked', String(ativo));
+      });
+    });
+  });
+
+  document.querySelectorAll('#contexto-chips .choice-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const texto = chip.dataset.contexto;
+      if (portalState.contextos.has(texto)) {
+        portalState.contextos.delete(texto);
+        chip.classList.remove('is-selected');
+        chip.setAttribute('aria-pressed', 'false');
+      } else {
+        portalState.contextos.add(texto);
+        chip.classList.add('is-selected');
+        chip.setAttribute('aria-pressed', 'true');
       }
     });
   });
 
-  document.querySelectorAll('#prioridade-grid .priority-option').forEach((opt) => {
-    opt.addEventListener('click', () => {
-      portalState.prioridade = opt.dataset.prioridade;
-
-      document.querySelectorAll('#prioridade-grid .priority-option').forEach((item) => {
-        const selecionado = item === opt;
-        item.classList.toggle('is-selected', selecionado);
-        item.setAttribute('aria-checked', String(selecionado));
-      });
+  document.querySelectorAll('#setores-chips .choice-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      inputSetor.value = chip.dataset.setor;
+      sincronizarChipSetor(inputSetor.value);
     });
   });
 
+  if (inputSetor) {
+    inputSetor.addEventListener('input', () => sincronizarChipSetor(inputSetor.value));
+  }
+
+  if (inputTitulo) {
+    inputTitulo.addEventListener('input', () => {
+      portalState.tituloEditadoManual = true;
+    });
+  }
+
   if (inputDescricao && descCounter) {
     const atualizarContador = () => {
-      descCounter.textContent = `${inputDescricao.value.length} / 2500`;
+      descCounter.textContent = `${inputDescricao.value.length} / 2200`;
     };
     inputDescricao.addEventListener('input', atualizarContador);
     atualizarContador();
   }
+
+  document.querySelectorAll('[data-goto-step]').forEach((tab) => {
+    tab.addEventListener('click', () => irParaPasso(Number(tab.dataset.gotoStep)));
+  });
+
+  btnStep1Next.addEventListener('click', () => irParaPasso(2));
+  btnStep2Prev.addEventListener('click', () => irParaPasso(1));
+  btnStep2Next.addEventListener('click', () => {
+    if (validarPasso2()) irParaPasso(3);
+  });
+  btnStep3Prev.addEventListener('click', () => irParaPasso(2));
+
+  renderizarMotivosCategoria(portalState.categoria);
+  atualizarVisualWizard();
 }
+
+/* ==========================================================================
+   Envio e Comprovante
+   ========================================================================== */
 
 function exibirComprovante(chamado) {
   portalState.ultimoProtocoloCriado = chamado;
@@ -351,9 +644,9 @@ function exibirComprovante(chamado) {
 
   const itens = [
     { label: 'Solicitante', value: chamado.solicitante },
-    { label: 'Categoria', value: chamado.categoria },
-    { label: 'Urgência', value: LABELS_PRIORIDADE[chamado.prioridade] || chamado.prioridade },
-    { label: 'Status inicial', value: 'Recebido na fila de TI' },
+    { label: 'Área', value: chamado.categoria },
+    { label: 'Urgência', value: LABELS_URGENCIA_HUMANA[chamado.prioridade] || LABELS_PRIORIDADE[chamado.prioridade] },
+    { label: 'Status', value: 'Recebido pela TI' },
     { label: 'Resumo', value: chamado.titulo, full: true },
   ];
 
@@ -379,27 +672,47 @@ function exibirComprovante(chamado) {
 }
 
 function restaurarFormulario() {
-  portalForm.reset();
-  if (descCounter) descCounter.textContent = '0 / 2500';
+  portalState.contextos.clear();
+  portalState.tituloEditadoManual = false;
+  inputDescricao.value = '';
+  if (descCounter) descCounter.textContent = '0 / 2200';
+  document.querySelectorAll('#contexto-chips .choice-chip').forEach((chip) => {
+    chip.classList.remove('is-selected');
+    chip.setAttribute('aria-pressed', 'false');
+  });
+  renderizarMotivosCategoria(portalState.categoria);
   portalReceipt.classList.add('hidden');
   portalForm.classList.remove('hidden');
-  if (inputNome) inputNome.focus();
+  irParaPasso(1);
 }
 
 portalForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
+  if (portalState.step === 1) {
+    irParaPasso(2);
+    return;
+  }
+  if (portalState.step === 2) {
+    if (validarPasso2()) irParaPasso(3);
+    return;
+  }
+
   const nome = inputNome.value.trim();
   const setor = inputSetor.value.trim();
   const titulo = inputTitulo.value.trim();
-  const descricao = inputDescricao.value.trim();
+  const descricao = montarDescricaoEstruturada();
 
-  if (!nome || !setor || !titulo || !descricao) {
-    mostrarToast('Preencha nome, setor, resumo e descrição para enviar o chamado.', 'error');
+  if (!nome || !setor) {
+    mostrarToast('Informe seu nome e setor para enviar a solicitação.', 'error');
     if (!nome) inputNome.focus();
-    else if (!setor) inputSetor.focus();
-    else if (!titulo) inputTitulo.focus();
-    else inputDescricao.focus();
+    else inputSetor.focus();
+    return;
+  }
+
+  if (!titulo || !inputDescricao.value.trim()) {
+    irParaPasso(2);
+    validarPasso2();
     return;
   }
 
@@ -418,9 +731,10 @@ portalForm.addEventListener('submit', async (event) => {
       }),
     });
 
+    salvarPerfilLocal(nome, setor);
     salvarProtocoloRecente(criado);
     exibirComprovante(criado);
-    mostrarToast(`Protocolo #${criado.id} enviado para a equipe de TI!`, 'success');
+    mostrarToast(`Protocolo #${criado.id} enviado!`, 'success');
   } catch (err) {
     mostrarToast(`Não foi possível enviar: ${err.message}`, 'error');
   } finally {
@@ -448,6 +762,29 @@ btnAcompanharRecemCriado.addEventListener('click', () => {
 });
 
 btnNovoProtocolo.addEventListener('click', restaurarFormulario);
+
+/* ==========================================================================
+   Navegação entre Abas do Portal
+   ========================================================================== */
+
+function alternarAba(novaAba) {
+  portalState.tab = novaAba === 'acompanhar' ? 'acompanhar' : 'abrir';
+
+  document.querySelectorAll('[data-portal-tab]').forEach((btn) => {
+    const ativo = btn.dataset.portalTab === portalState.tab;
+    btn.classList.toggle('active', ativo);
+    btn.setAttribute('aria-selected', String(ativo));
+  });
+
+  panelAbrir.classList.toggle('hidden', portalState.tab !== 'abrir');
+  panelAcompanhar.classList.toggle('hidden', portalState.tab !== 'acompanhar');
+
+  if (portalState.tab === 'acompanhar') {
+    if (!trackInput.value.trim()) {
+      executarConsulta('');
+    }
+  }
+}
 
 /* ==========================================================================
    Acompanhamento de Chamados (Linha do Tempo + Atualização Ao Vivo)
@@ -486,9 +823,9 @@ function renderizarEstadoVazioConsulta(titulo, descricao) {
 
 function construirStepperStatus(statusAtual) {
   const etapas = [
-    { key: 'aberto', num: '1', label: 'Recebido', desc: 'Na fila da equipe de TI' },
+    { key: 'aberto', num: '1', label: 'Recebido', desc: 'Na fila da TI' },
     { key: 'em_andamento', num: '2', label: 'Em andamento', desc: 'Analista atuando' },
-    { key: 'resolvido', num: '3', label: 'Resolvido', desc: 'Atendimento concluído' },
+    { key: 'resolvido', num: '3', label: 'Resolvido', desc: 'Concluído' },
   ];
 
   const indiceAtual = Math.max(0, etapas.findIndex((e) => e.key === statusAtual));
@@ -611,19 +948,29 @@ async function executarConsulta(termoBruto) {
   const termo = String(termoBruto || '').trim();
   portalState.ultimaConsulta = termo;
 
-  if (!termo) {
-    renderizarEstadoVazioConsulta(
-      'Informe um protocolo ou nome',
-      'Digite por exemplo #14 ou o nome utilizado na abertura do chamado.'
-    );
-    return;
-  }
-
   renderizarSkeletonConsulta();
 
   const matchProtocolo = termo.match(/^#?(\d+)$/);
 
   try {
+    if (!termo) {
+      const lista = await portalRequest('/meus-chamados');
+      portalState.chamadosExibidos = lista;
+      if (recentCountPill) {
+        recentCountPill.textContent = String(lista.length);
+        recentCountPill.classList.toggle('hidden', lista.length === 0);
+      }
+      if (lista.length === 0) {
+        renderizarEstadoVazioConsulta(
+          'Você ainda não abriu chamados',
+          'Assim que enviar sua primeira solicitação, ela aparecerá aqui com atualização ao vivo.'
+        );
+        return;
+      }
+      renderizarResultadosConsulta(lista);
+      return;
+    }
+
     if (matchProtocolo) {
       const id = Number(matchProtocolo[1]);
       const chamado = await portalRequest(`/chamados/${id}`);
@@ -631,14 +978,7 @@ async function executarConsulta(termoBruto) {
       salvarProtocoloRecente(chamado);
       renderizarResultadosConsulta(portalState.chamadosExibidos);
     } else {
-      if (termo.length < 2) {
-        renderizarEstadoVazioConsulta(
-          'Digite um pouco mais',
-          'Informe pelo menos 2 caracteres do seu nome ou setor, ou um número de protocolo (#ID).'
-        );
-        return;
-      }
-      const lista = await portalRequest(`/chamados?solicitante=${encodeURIComponent(termo)}`);
+      const lista = await portalRequest(`/chamados?busca=${encodeURIComponent(termo)}`);
       portalState.chamadosExibidos = lista;
       renderizarResultadosConsulta(lista);
     }
@@ -664,7 +1004,7 @@ btnLimparRecentes.addEventListener('click', () => {
 });
 
 /* ==========================================================================
-   Sincronização em Tempo Real (SSE) com o Painel da Equipe de TI
+   Sincronização em Tempo Real (SSE)
    ========================================================================== */
 
 function atualizarIndicadorLive(conectado) {
@@ -689,7 +1029,6 @@ async function sincronizarProtocoloAtualizado(evento) {
       mostrarToast(`Protocolo #${idAlvo} atualizado para "${novoRotulo}".`, 'success');
     }
   } catch (_err) {
-    // Se não puder recarregar, aplica os metadados já recebidos
     portalState.chamadosExibidos[idx] = {
       ...portalState.chamadosExibidos[idx],
       status: evento.status || portalState.chamadosExibidos[idx].status,
@@ -717,7 +1056,7 @@ function conectarTempoRealPortal() {
       const dados = JSON.parse(event.data);
       sincronizarProtocoloAtualizado(dados);
     } catch (_err) {
-      // Ignora payload malformado
+      // Ignora
     }
   });
 
@@ -739,7 +1078,26 @@ function conectarTempoRealPortal() {
 
   sse.onerror = () => {
     atualizarIndicadorLive(false);
+    fetch('/api/auth/cliente/me')
+      .then((r) => {
+        if (r.status === 401) {
+          sse.close();
+          window.location.replace('/portal/login');
+        }
+      })
+      .catch(() => {});
   };
+}
+
+if (btnPortalLogout) {
+  btnPortalLogout.addEventListener('click', async () => {
+    btnPortalLogout.disabled = true;
+    try {
+      await fetch('/api/auth/logout/cliente', { method: 'POST' });
+    } finally {
+      window.location.replace('/portal/login');
+    }
+  });
 }
 
 /* ==========================================================================
@@ -752,11 +1110,12 @@ document.querySelectorAll('[data-portal-tab]').forEach((btn) => {
 
 configurarTema();
 configurarSpotlight();
-configurarSeletoresFormulario();
+configurarWizard();
+carregarPerfilSalvo();
+carregarUsuarioLogado();
 renderizarProtocolosRecentes();
 conectarTempoRealPortal();
 
-// Suporte a link direto com protocolo na URL (ex.: /portal?protocolo=14)
 const paramsUrl = new URLSearchParams(window.location.search);
 const protocoloUrl = paramsUrl.get('protocolo');
 if (protocoloUrl) {

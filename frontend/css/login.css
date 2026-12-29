@@ -1,0 +1,351 @@
+/* ==========================================================================
+   Nexus Desk - Telas de Autenticação (Cliente e Suporte TI)
+   ========================================================================== */
+
+.login-body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-topbar {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 20;
+}
+
+.login-theme-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(16px) saturate(175%);
+  -webkit-backdrop-filter: blur(16px) saturate(175%);
+}
+
+.login-theme-btn .icon-sun {
+  display: none;
+}
+
+.login-theme-btn .icon-moon {
+  display: block;
+}
+
+[data-theme="dark"] .login-theme-btn .icon-sun {
+  display: block;
+}
+
+[data-theme="dark"] .login-theme-btn .icon-moon {
+  display: none;
+}
+
+.login-main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+}
+
+.login-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 440px;
+  padding: 30px 28px 24px;
+  border-radius: var(--radius-outer);
+  background: var(--glass-bg);
+  background-image: var(--glass-sheen);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-modal);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  animation: loginCardEnter 300ms var(--ease-out) both;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-card {
+    background: var(--card-surface-hover);
+  }
+}
+
+@keyframes loginCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.login-logo {
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 10px;
+}
+
+.login-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+  margin-bottom: 8px;
+}
+
+.login-brand h1 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.login-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Alternador Entrar / Cadastro */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+}
+
+.auth-tab {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease-snappy),
+    color 160ms var(--ease-snappy),
+    border-color 160ms var(--ease-snappy),
+    box-shadow 160ms var(--ease-snappy);
+}
+
+.auth-tab:hover {
+  color: var(--text);
+}
+
+.auth-tab.is-active {
+  background: var(--card-surface-hover);
+  color: var(--text);
+  border-color: var(--glass-border);
+  box-shadow: var(--shadow-card);
+}
+
+.login-error {
+  margin-bottom: 14px;
+  padding: 10px 13px;
+  border-radius: var(--radius-inner);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  font-size: 0.83rem;
+  font-weight: 500;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  animation: loginFormFade 180ms var(--ease-out) both;
+}
+
+@keyframes loginFormFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.login-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.field-hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input[type="password"],
+.password-wrap input[type="text"] {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 160ms var(--ease-snappy), background-color 160ms var(--ease-snappy);
+}
+
+.password-toggle:hover {
+  color: var(--text);
+  background: var(--subtle-surface);
+}
+
+/* Verificação adicional (Suporte TI) */
+.verify-box {
+  padding: 12px 13px;
+  border-radius: var(--radius-inner);
+  background: var(--subtle-surface);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.verify-box-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--info-text);
+}
+
+/* Atalhos rápidos de setor no cadastro de cliente */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--subtle-surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-snappy), border-color 150ms var(--ease-snappy), color 150ms var(--ease-snappy);
+}
+
+.quick-chip:hover {
+  background: var(--card-surface-hover);
+  color: var(--text);
+}
+
+.quick-chip.is-selected {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.login-submit {
+  margin-top: 4px;
+  width: 100%;
+  padding: 11px 18px;
+  font-size: 0.9rem;
+  justify-content: center;
+}
+
+.login-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.login-portal-link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.login-portal-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 520px) {
+  .login-card {
+    padding: 24px 18px 20px;
+  }
+
+  .login-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card,
+  .login-form {
+    animation: none !important;
+  }
+}

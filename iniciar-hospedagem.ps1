@@ -83,6 +83,8 @@ if (-not (Test-ApiHealth)) {
 }
 
 Write-Host '[2/2] Abrindo tunel HTTPS publico (copie a URL https://*.trycloudflare.com abaixo)...' -ForegroundColor Green
+Write-Host '      Area do Cliente (publica):  <URL>/portal  (a raiz / tambem abre o portal)' -ForegroundColor Cyan
+Write-Host '      Area do Suporte (restrita): <URL>/suporte (exige login da equipe de TI)' -ForegroundColor Yellow
 Write-Host '      Pressione Ctrl + C para encerrar o tunel e o servidor.' -ForegroundColor DarkGray
 Write-Host ''
 

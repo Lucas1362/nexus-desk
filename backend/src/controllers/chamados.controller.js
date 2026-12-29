@@ -234,9 +234,14 @@ function formatarChamadoPortal(chamado) {
 
 async function criarChamadoPortal(req, res, next) {
   try {
+    const cliente = req.clienteSessao;
     const { titulo, descricao, solicitante, categoria, prioridade = 'media' } = req.body || {};
 
-    if (!titulo?.trim() || !descricao?.trim() || !solicitante?.trim() || !categoria?.trim()) {
+    const solicitanteFinal =
+      String(solicitante || '').trim() ||
+      (cliente?.setor ? `${cliente.nome} (${cliente.setor})` : cliente?.nome || '');
+
+    if (!titulo?.trim() || !descricao?.trim() || !solicitanteFinal || !categoria?.trim()) {
       return res.status(400).json({
         erro: 'Preencha nome/setor, categoria, título e descrição do problema.',
       });
@@ -244,7 +249,7 @@ async function criarChamadoPortal(req, res, next) {
 
     if (
       titulo.trim().length > LIMITE_TITULO ||
-      solicitante.trim().length > LIMITE_SOLICITANTE ||
+      solicitanteFinal.length > LIMITE_SOLICITANTE ||
       categoria.trim().length > LIMITE_CATEGORIA ||
       descricao.trim().length > LIMITE_DESCRICAO
     ) {
@@ -257,16 +262,32 @@ async function criarChamadoPortal(req, res, next) {
       return res.status(400).json({ erro: 'Prioridade deve ser baixa, media ou alta.' });
     }
 
-    // Chamados vindos do Portal do Solicitante sempre entram na fila como "aberto"
+    // Chamados vindos do Portal do Solicitante sempre entram na fila como "aberto" e vinculados ao cliente logado
     const resultado = await run(
-      `INSERT INTO chamados (titulo, descricao, solicitante, categoria, prioridade, status)
-       VALUES (?, ?, ?, ?, ?, 'aberto')`,
-      [titulo.trim(), descricao.trim(), solicitante.trim(), categoria.trim(), prioridade]
+      `INSERT INTO chamados (titulo, descricao, solicitante, categoria, prioridade, status, usuario_id)
+       VALUES (?, ?, ?, ?, ?, 'aberto', ?)`,
+      [titulo.trim(), descricao.trim(), solicitanteFinal, categoria.trim(), prioridade, cliente.id]
     );
 
     const novoChamado = await get('SELECT * FROM chamados WHERE id = ?', [resultado.id]);
     emitirEventoChamado('chamado:criado', novoChamado);
     res.status(201).json(formatarChamadoPortal(novoChamado));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function listarMeusChamadosPortal(req, res, next) {
+  try {
+    const clienteId = req.clienteSessao.id;
+    const chamados = await all(
+      `SELECT * FROM chamados
+       WHERE usuario_id = ?
+       ORDER BY criado_em DESC, id DESC
+       LIMIT 50`,
+      [clienteId]
+    );
+    res.status(200).json(chamados.map(formatarChamadoPortal));
   } catch (err) {
     next(err);
   }
@@ -279,9 +300,12 @@ async function buscarChamadoPortalPorId(req, res, next) {
       return res.status(400).json({ erro: 'Número de protocolo inválido.' });
     }
 
-    const chamado = await get('SELECT * FROM chamados WHERE id = ?', [idNum]);
+    const chamado = await get(
+      'SELECT * FROM chamados WHERE id = ? AND usuario_id = ?',
+      [idNum, req.clienteSessao.id]
+    );
     if (!chamado) {
-      return res.status(404).json({ erro: 'Protocolo não encontrado.' });
+      return res.status(404).json({ erro: 'Protocolo não encontrado na sua conta.' });
     }
 
     res.status(200).json(formatarChamadoPortal(chamado));
@@ -292,19 +316,28 @@ async function buscarChamadoPortalPorId(req, res, next) {
 
 async function consultarChamadosPortal(req, res, next) {
   try {
-    const solicitante = String(req.query.solicitante || '').trim();
-    if (solicitante.length < 2) {
-      return res.status(400).json({
-        erro: 'Informe pelo menos 2 caracteres do nome ou setor para consultar seus chamados.',
-      });
+    const termo = String(req.query.busca || req.query.solicitante || '').trim();
+    const clienteId = req.clienteSessao.id;
+
+    if (!termo) {
+      const todos = await all(
+        `SELECT * FROM chamados
+         WHERE usuario_id = ?
+         ORDER BY criado_em DESC, id DESC
+         LIMIT 50`,
+        [clienteId]
+      );
+      return res.status(200).json(todos.map(formatarChamadoPortal));
     }
 
+    const like = `%${termo}%`;
     const chamados = await all(
       `SELECT * FROM chamados
-       WHERE solicitante LIKE ?
+       WHERE usuario_id = ?
+         AND (titulo LIKE ? OR descricao LIKE ? OR categoria LIKE ? OR solicitante LIKE ?)
        ORDER BY criado_em DESC, id DESC
-       LIMIT 25`,
-      [`%${solicitante}%`]
+       LIMIT 50`,
+      [clienteId, like, like, like, like]
     );
 
     res.status(200).json(chamados.map(formatarChamadoPortal));
@@ -322,6 +355,7 @@ module.exports = {
   atualizarStatusChamado,
   excluirChamado,
   criarChamadoPortal,
+  listarMeusChamadosPortal,
   buscarChamadoPortalPorId,
   consultarChamadosPortal,
 };
